@@ -13,6 +13,7 @@
     }
     .qr-btn:hover { color: var(--ink); border-color: var(--muted); }
     .qr-btn:focus-visible { outline: 2px solid var(--r); outline-offset: 2px; }
+    .qr-btn svg { width: 20px; height: 20px; } /* pages size their own svgs to 100% */
     .qr-dlg {
       border: 1px solid var(--rule); border-radius: 10px; padding: 1.5rem;
       background: var(--paper); color: var(--ink); text-align: center;

@@ -7,6 +7,15 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <title>Permutations, Combinations and intuition for the factorials</title>
+    <meta name="description" content="Building intuition for factorials, permutations and combinations." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Explorables" />
+    <meta property="og:title" content="Permutations, Combinations and intuition for the factorials" />
+    <meta property="og:description" content="Building intuition for factorials, permutations and combinations." />
+    <meta property="og:url" content="https://theo-brn.github.io/Explorables/maths/permutations-combinations/" />
+    <meta name="twitter:card" content="summary" />
+    <script src="../../assets/theme.js"></script>
+    <script src="../../assets/github.js"></script>
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"
@@ -39,6 +48,15 @@
           --rule: #2c3643;
           --tint: #1f3149;
         }
+      }
+      :root[data-theme="dark"] {
+        --paper: #141a21;
+        --ink: #e3e8ee;
+        --muted: #93a0b0;
+        --r: #7fb1ea;
+        --nr: #ec8a74;
+        --rule: #2c3643;
+        --tint: #1f3149;
       }
       body {
         margin: 0;
@@ -494,6 +512,7 @@
         "change",
         render,
       );
+      addEventListener("themechange", render);
       order = shuffled(n);
       render();
     </script>

@@ -11,6 +11,15 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"
     />
     <title>Competition Binding</title>
+    <meta name="description" content="Finding the affinity of an unlabelled drug from its IC₅₀ in a competition binding assay." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Explorables" />
+    <meta property="og:title" content="Competition Binding" />
+    <meta property="og:description" content="Finding the affinity of an unlabelled drug from its IC₅₀ in a competition binding assay." />
+    <meta property="og:url" content="https://theo-brn.github.io/Explorables/pharmacology/competition-binding/" />
+    <meta name="twitter:card" content="summary" />
+    <script src="../../assets/theme.js"></script>
+    <script src="../../assets/github.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
     <link
       href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
@@ -794,6 +803,7 @@
       }
       new ResizeObserver(drawCrowd).observe(crowd);
       matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawCrowd);
+      addEventListener("themechange", drawCrowd);
 
       function drawSchematic(u, Ku, nsb) {
         const nL = Math.round(NREC * occL(u, Ku)),

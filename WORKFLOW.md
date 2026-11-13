@@ -10,6 +10,11 @@ _Basically a reminder note-to-self on how to create, edit and add to this repo!_
   - Series order lives only on the landing page and in each page's Previous/Next nav
   - `{section}/index.html` just redirects to `../#{section}`
   - From a page, the root is `../../` (back link → `../../#{section}`, shared JS → `../../assets/`)
+- Shared top-right buttons, one script tag each (paths from a page shown):
+  - `<script src="../../assets/theme.js"></script>` and `<script src="../../assets/github.js"></script>` in `<head>`
+  - `qrcode-generator` from cdnjs, then `<script src="../../assets/qr.js"></script>`, at the end of `<body>`
+  - Pages need `:root[data-theme="dark"]` / `[data-theme="light"]` colour overrides; anything painted into a canvas should repaint on `addEventListener("themechange", …)`
+- Link-preview tags go straight after `<title>`: `description`, `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url` (full `https://theo-brn.github.io/Explorables/{section}/{topic}/`) and `twitter:card` = `summary`
 - Marimo source `.py` files are contained in `notebooks`
 
 ### A. Making quick HTML explorables
