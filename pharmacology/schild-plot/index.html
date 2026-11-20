@@ -513,10 +513,15 @@
         }
       }
 
+      .backs {
+        display: grid;
+        justify-items: start;
+        gap: 0.25rem;
+        margin-bottom: 0.9rem;
+      }
       .back {
         display: inline-flex;
         gap: 0.4em;
-        margin-bottom: 0.9rem;
         color: var(--muted);
         font-size: 0.8rem;
         letter-spacing: 0.08em;
@@ -581,7 +586,10 @@
   </head>
   <body>
     <main>
-      <a class="back" href="../../#pharmacology"><span aria-hidden="true">←</span> Explorables</a>
+      <div class="backs">
+        <a class="back" href="../../#pharmacology"><span aria-hidden="true">←</span> Explorables</a>
+        <a class="back" href="https://andrzejszh.github.io/phar-teaching/"><span aria-hidden="true">←</span> Pharmacology Teaching</a>
+      </div>
       <h1>Schild Plot</h1>
       <div class="grid">
         <div class="left">
