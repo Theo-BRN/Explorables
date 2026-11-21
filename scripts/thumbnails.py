@@ -227,6 +227,15 @@ T9 = '''<text class="mono" x="100" y="46">=J22/J29</text>
           <path class="bar" d="M 78 96 H 122" />
           <text class="num" x="100" y="120">J<tspan class="nsub" dy="3">29</tspan></text>'''
 
+# ---- 10. Spreadsheet explorer -- the page's own shape language in miniature:
+#         circles where the formulas are, squares where the values they rest on
+#         are, laid out the way a sheet puts its inputs left and its working right.
+GRID10 = ["ssff", "sfff", "ssff"]
+T10 = "\n          ".join(
+    (f'<circle class="cf" cx="{40+ci*40}" cy="{38+ri*32}" r="12" />' if ch == "f"
+     else f'<rect class="cv" x="{40+ci*40-7}" y="{38+ri*32-7}" width="14" height="14" rx="1" />')
+    for ri, pat in enumerate(GRID10) for ci, ch in enumerate(pat))
+
 LABELS = {
  1:"Occupancy against agonist concentration, rising to Bmax",
  2:"Occupancy by one ligand against its own concentration, with a competitor present",
@@ -237,6 +246,7 @@ LABELS = {
  7:"Schild plot: log of the dose ratio minus one against log antagonist concentration, a straight line crossing zero at minus log K_B",
  8:"A set of eight letters, an arrow, and three ordered slots",
  9:"A spreadsheet formula set as a fraction",
+ 10:"A grid of circles and squares: circles where a sheet's formulas are, squares where its values are",
 }
 TILES = [
  ("pharmacology","Pharmacology","pharmacology/",[
@@ -248,7 +258,9 @@ TILES = [
    ("6","dose-ratios/","Dose Ratios",T6,6),
    ("7","schild-plot/","Schild Plot",T7,7)]),
  ("maths","Maths","maths/",[("","permutations-combinations/","Permutations and Combinations",T8,8)]),
- ("tools","Tools","tools/",[("","sheets-formula/","Spreadsheet Formula to Maths Formula",T9,9)]),
+ ("tools","Tools","tools/",[
+   ("","sheets-formula/","Spreadsheet Formula to Maths Formula",T9,9),
+   ("","spreadsheet-explorer/","Spreadsheet Explorer",T10,10)]),
 ]
 
 def tile(num, href, title, thumb, lab, prefix):
@@ -580,6 +592,16 @@ CSS = '''      :root {
         fill: var(--tint);
         stroke: var(--r);
         stroke-width: 1.1;
+      }
+      .th .cf {
+        fill: none;
+        stroke: var(--r);
+        stroke-width: 1.4;
+      }
+      .th .cv {
+        fill: none;
+        stroke: var(--muted);
+        stroke-width: 1.4;
       }
       .th .arrow {
         stroke: var(--muted);

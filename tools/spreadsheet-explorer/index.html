@@ -1,0 +1,1116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Spreadsheet Explorer</title>
+    <meta name="description" content="Open an .xlsx in your browser and see which of its cells are formulas and which are the numbers they rest on." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Explorables" />
+    <meta property="og:title" content="Spreadsheet Explorer" />
+    <meta property="og:description" content="Open an .xlsx in your browser and see which of its cells are formulas and which are the numbers they rest on." />
+    <meta property="og:url" content="https://theo-brn.github.io/Explorables/tools/spreadsheet-explorer/" />
+    <meta name="twitter:card" content="summary" />
+    <script src="../../assets/theme.js"></script>
+    <script src="../../assets/github.js"></script>
+    <script src="../../assets/formula.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Sheet overview: worksheet tabs, then a grid echoing the sheet's own
+         layout — circles for formula cells, squares for the values they rest on.
+         The sheet scrolls inside a bounded frame, so it stays one object in a
+         fixed place, with the worksheet tabs at its foot and the selected cell
+         read out beneath it. */
+      :root {
+        --paper: #f5f7fa;
+        --ink: #1d2733;
+        --muted: #5b6878;
+        --r: #2f6fb3;
+        --nr: #b0422e;
+        --rule: #d5dce5;
+        --tint: #dde8f5;
+        --serif: "Source Serif 4", Georgia, serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --paper: #141a21;
+          --ink: #e3e8ee;
+          --muted: #93a0b0;
+          --r: #7fb1ea;
+          --nr: #ec8a74;
+          --rule: #2c3643;
+          --tint: #1f3149;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --paper: #141a21;
+        --ink: #e3e8ee;
+        --muted: #93a0b0;
+        --r: #7fb1ea;
+        --nr: #ec8a74;
+        --rule: #2c3643;
+        --tint: #1f3149;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 1.0625rem/1.65 var(--serif);
+      }
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding-block: 2.5rem 4rem;
+        padding-inline: 1.25rem;
+      }
+      h1 {
+        font-weight: 600;
+        font-size: 2.1rem;
+        line-height: 1.15;
+        margin: 0;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      .backs {
+        display: grid;
+        justify-items: start;
+        gap: 0.25rem;
+        margin-bottom: 0.9rem;
+      }
+      .back {
+        display: inline-flex;
+        gap: 0.4em;
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+      .back:hover {
+        color: var(--ink);
+      }
+      .back:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+        border-radius: 2px;
+      }
+      .back span {
+        transition: transform 0.15s;
+      }
+      .back:hover span {
+        transform: translateX(-3px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .back span,
+        .mark {
+          transition: none;
+        }
+      }
+
+      .note {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: 0;
+      }
+      .err {
+        color: var(--nr);
+      }
+      body.dragging {
+        background: var(--tint);
+      }
+
+      /* ---------- what is open, and what to open instead ---------- */
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.5rem 1.25rem;
+        margin: 1.75rem 0 1rem;
+      }
+      .fname {
+        font-weight: 600;
+      }
+      .counts {
+        color: var(--muted);
+        font-size: 0.9rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .bar .right {
+        margin-left: auto;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+      .btn {
+        font: inherit;
+        font-size: 0.9rem;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        padding: 0 0 0.15rem;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        color: var(--ink);
+        border-bottom-color: var(--muted);
+      }
+      .btn[aria-pressed="true"] {
+        color: var(--ink);
+        border-bottom-color: var(--r);
+      }
+      .btn:focus-visible,
+      .btn:focus-within {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+      }
+      .btn input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      /* ---------- view 2: the chain, a layer laid over the sheet ----------
+         The sheet stays where it is and keeps its frame; its marks fade out and
+         its headers fade back, because the rows and columns stop meaning
+         anything once you are looking at one calculation. The clicked circle is
+         the one thing that doesn't fade: it travels from where it sat in the
+         grid to the right-hand end of the chain, so the new view is visibly the
+         old one rearranged rather than a different page. */
+      .frame {
+        position: relative;
+      }
+      .scroll.faded {
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .scroll .mark,
+      .scroll .ch,
+      .scroll .rh,
+      .scroll .corner {
+        transition: opacity 0.3s;
+      }
+      .scroll.faded .mark {
+        opacity: 0;
+      }
+      .scroll.faded .ch,
+      .scroll.faded .rh,
+      .scroll.faded .corner {
+        opacity: 0.25;
+      }
+      .chain {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        overflow: auto;
+        padding: 1.75rem 1.5rem;
+      }
+      .plane {
+        position: relative;
+        margin: auto;
+      }
+      .wires {
+        position: absolute;
+        inset: 0;
+        width: auto;
+        height: auto;
+        pointer-events: none;
+      }
+      .wire {
+        fill: none;
+        stroke: var(--rule);
+        stroke-width: 1;
+      }
+      .cols {
+        display: grid;
+        grid-auto-flow: column;
+        gap: 0 3.25rem;
+        align-items: center;
+        position: relative;
+      }
+      .col {
+        display: grid;
+        gap: 0.55rem;
+        justify-items: center;
+        align-content: center;
+      }
+      .node {
+        display: grid;
+        justify-items: center;
+        gap: 0.1rem;
+      }
+      .sheetlab {
+        font-size: 0.6rem;
+        line-height: 1.2;
+        color: var(--muted);
+        max-width: 6.5rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* in the chain a square has no row and column to say which cell it is,
+         so it carries its address the way the circles do */
+      .col .mark.v,
+      .col .mark.e,
+      .col .mark.t {
+        width: 1.95rem;
+        height: 1.95rem;
+        border-radius: 3px;
+        font-size: 0.5rem;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+      }
+      .col .mark.t {
+        color: var(--muted);
+        opacity: 0.55;
+      }
+      .col .mark.sel {
+        background: var(--r);
+        color: var(--paper);
+        opacity: 1;
+      }
+      .col .mark.bad.sel {
+        background: var(--nr);
+      }
+      /* entry: everything but the travelling circle starts invisible, then
+         fades in behind it. leaving: the same, on the way out. */
+      .plane .node,
+      .plane .wires {
+        transition: opacity 0.28s 0.14s;
+      }
+      .plane.settling .node:not(.root),
+      .plane.settling .wires {
+        opacity: 0;
+        transition: none;
+      }
+      .plane.leaving .node:not(.root),
+      .plane.leaving .wires {
+        opacity: 0;
+        transition: opacity 0.18s;
+      }
+      .flying {
+        transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .chain-back {
+        position: absolute;
+        top: 0.6rem;
+        left: 0.6rem;
+        z-index: 4;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .scroll .mark,
+        .scroll .ch,
+        .scroll .rh,
+        .scroll .corner,
+        .plane .node,
+        .plane .wires,
+        .flying {
+          transition: none;
+        }
+      }
+
+      /* ---------- worksheet tabs, at the foot of the frame, as a spreadsheet
+         puts them ---------- */
+      .tabs {
+        display: flex;
+        overflow-x: auto;
+        gap: 1.25rem;
+        padding-top: 0.6rem;
+      }
+      .tab {
+        flex: none;
+        font: inherit;
+        font-size: 0.95rem;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        padding: 0.15rem 0 0.4rem;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tab:hover {
+        color: var(--ink);
+      }
+      .tab[aria-pressed="true"] {
+        color: var(--ink);
+        border-bottom-color: var(--r);
+      }
+      .tab:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 2px;
+      }
+
+      /* ---------- the grid ----------
+         A bounded frame the sheet scrolls inside, so the sheet stays one object
+         in a fixed place on the page. That does mean the wheel changes meaning
+         as the pointer crosses into it; scroll chaining is deliberately left on
+         (no overscroll-behavior) so that reaching an edge hands the page back. */
+      .scroll {
+        overflow: auto;
+        max-height: min(70vh, 38rem);
+        border-block: 1px solid var(--rule);
+      }
+      .grid {
+        display: grid;
+        width: max-content;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        user-select: none;
+      }
+      .grid > * {
+        height: 2.3rem;
+        display: grid;
+        place-items: center;
+      }
+      .ch,
+      .rh,
+      .corner {
+        position: sticky;
+        color: var(--muted);
+        font-size: 0.7rem;
+        background: var(--paper);
+      }
+      .ch {
+        top: 0;
+        z-index: 2;
+        box-shadow: 0 1px 0 var(--rule);
+      }
+      .rh {
+        left: 0;
+        z-index: 2;
+        justify-content: end;
+        padding-right: 0.45rem;
+        box-shadow: 1px 0 0 var(--rule);
+      }
+      .corner {
+        top: 0;
+        left: 0;
+        z-index: 3;
+        box-shadow: 1px 1px 0 var(--rule);
+      }
+
+      .mark {
+        border: 1px solid currentColor;
+        background: none;
+        padding: 0;
+        font: inherit;
+        transition: background-color 0.15s;
+      }
+      .mark.f {
+        width: 1.95rem;
+        height: 1.95rem;
+        border-radius: 50%;
+        color: var(--r);
+        font-size: 0.5rem;
+        letter-spacing: 0.01em;
+        cursor: pointer;
+      }
+      .mark.f:hover {
+        background: var(--tint);
+      }
+      .mark.f:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 2px;
+      }
+      .mark.f.bad {
+        color: var(--nr);
+        border-style: dashed;
+      }
+      .mark.f.sel {
+        background: var(--r);
+        color: var(--paper);
+      }
+      .mark.f.bad.sel {
+        background: var(--nr);
+      }
+      .mark.v {
+        width: 1.15rem;
+        height: 1.15rem;
+        color: var(--muted);
+      }
+      .mark.e {
+        width: 1.15rem;
+        height: 1.15rem;
+        color: var(--nr);
+        border-style: dashed;
+      }
+      .mark.t {
+        width: 0.65rem;
+        height: 0.65rem;
+        color: var(--rule);
+      }
+
+      /* ---------- the key, above the grid it explains ---------- */
+      .legend {
+        padding-bottom: 0.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 1.1rem;
+        align-items: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .legend span {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4em;
+      }
+      .key {
+        display: inline-block;
+        border: 1px solid currentColor;
+      }
+      .key.f {
+        width: 0.7rem;
+        height: 0.7rem;
+        border-radius: 50%;
+        color: var(--r);
+      }
+      .key.v {
+        width: 0.6rem;
+        height: 0.6rem;
+        color: var(--muted);
+      }
+      .key.t {
+        width: 0.4rem;
+        height: 0.4rem;
+        color: var(--rule);
+      }
+
+      /* ---------- selected-cell readout ---------- */
+      .ro {
+        margin: 1.5rem 0 0;
+        border-top: 1px solid var(--rule);
+      }
+      .ro > div {
+        display: grid;
+        grid-template-columns: 5.5rem minmax(0, 1fr);
+        gap: 0.25rem 1rem;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      @media (max-width: 34rem) {
+        .ro > div {
+          grid-template-columns: 1fr;
+        }
+      }
+      .ro dt {
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .ro dd {
+        margin: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+      }
+      .ro dd.mono {
+        font-family: var(--mono);
+        font-size: 0.92rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="backs">
+        <a class="back" href="../../#tools"><span aria-hidden="true">←</span> Explorables</a>
+      </div>
+      <h1>Spreadsheet Explorer</h1>
+
+      <div class="bar">
+        <span class="fname" id="fname"></span>
+        <span class="counts" id="counts"></span>
+        <div class="right">
+          <label class="btn" id="pick"
+            >Open an .xlsx<input type="file" id="file" accept=".xlsx,.xlsm" /></label
+          >
+          <button class="btn" type="button" id="exBtn" hidden>
+            Back to the example
+          </button>
+        </div>
+      </div>
+      <p class="note err" id="fail" hidden></p>
+
+      <div class="legend">
+        <span><i class="key f"></i>formula</span>
+        <span><i class="key v"></i>value</span>
+        <span><i class="key t"></i>text</span>
+      </div>
+
+      <div class="frame">
+        <div class="scroll" id="scroll">
+          <div class="grid" id="grid"></div>
+        </div>
+        <div class="chain" id="chain" hidden>
+          <div class="plane" id="plane">
+            <svg class="wires" id="wires" aria-hidden="true"></svg>
+            <div class="cols" id="cols"></div>
+          </div>
+        </div>
+        <button class="btn chain-back" type="button" id="chainBack" hidden>
+          ← Sheet
+        </button>
+      </div>
+      <div class="tabs" id="tabs" role="group" aria-label="Worksheets"></div>
+
+      <dl class="ro" id="ro"></dl>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+(() => {
+const { tokenize, parse, funcNames, refsOf, E } = window.Formula;
+const $ = id => document.getElementById(id);
+
+/* A1 addresses, done here rather than through SheetJS so that drawing a sheet
+   never depends on the reader having loaded. */
+const A1 = a => {
+  const m = /^([A-Za-z]+)([0-9]+)$/.exec(a);
+  let c = 0;
+  for (const ch of m[1].toUpperCase()) c = c * 26 + (ch.charCodeAt(0) - 64);
+  return { c: c - 1, r: +m[2] - 1 };
+};
+const colName = c => {
+  let s = '';
+  for (c++; c > 0; ){ const k = (c - 1) % 26; s = String.fromCharCode(65 + k) + s; c = (c - 1 - k) / 26; }
+  return s;
+};
+
+/* ---------- model ----------
+   One entry per non-empty cell: its kind, its cached value as the sheet
+   formatted it, and the formula text if it has one. The .xlsx stores both the
+   formula and the last value Excel/Sheets calculated, so nothing is recomputed.
+     f  formula      circle, clickable
+     v  number/bool  square
+     t  text         small faint square
+     e  error        dashed square
+   A formula is flagged, and drawn as a dashed circle, when it can't be parsed
+   or when it names a function only Google Sheets has. Those are the places the
+   export is a worse record than the sheet itself, so they are shown rather than
+   quietly passed off as ordinary formulas. */
+
+// Functions Google Sheets has and Excel does not, so an .xlsx export of one is
+// at best a cached number with no working behind it.
+const GOOGLE_ONLY = new Set([
+  'GOOGLEFINANCE','GOOGLETRANSLATE','GOOGLECLOCK','DETECTLANGUAGE',
+  'IMPORTRANGE','IMPORTDATA','IMPORTHTML','IMPORTXML','IMPORTFEED',
+  'QUERY','SPARKLINE','ARRAYFORMULA','FLATTEN','SORTN','EPOCHTODATE',
+  'TO_DATE','TO_PERCENT','TO_PURE_NUMBER','TO_TEXT','SPLIT','JOIN',
+  'REGEXMATCH','REGEXEXTRACT','REGEXREPLACE','ISEMAIL','ISURL',
+  'ADD','MINUS','MULTIPLY','DIVIDE','POW','UMINUS','UPLUS',
+  'EQ','NE','GT','GTE','LT','LTE',
+]);
+
+let book = null;      // [{ name, cells: Map("r,c" -> cell), minC, maxC, rows: [r], formulas, flagged }]
+let sheet = 0;        // index into book
+let sel = null;       // { r, c } within the active sheet
+let view = 1;         // 1 = the sheet, 2 = one cell's chain laid over it
+let chain = null;     // { nodes, rootK, truncated } while view 2 is up
+let chainRoot = null; // { si, r, c } the cell the chain hangs from
+let els = new Map();  // node key -> the mark drawn for it
+const sheetIndex = new Map();   // sheet name -> index into book
+
+function readSheet(name, ws){
+  const cells = new Map();
+  let minC = Infinity, maxC = -1, minR = Infinity, maxR = -1;
+  let formulas = 0, flagged = 0;
+  for (const addr in ws){
+    if (addr[0] === '!') continue;
+    const raw = ws[addr];
+    if (!raw || raw.t === 'z') continue;
+    let kind;
+    if (raw.f) kind = 'f';
+    else if (raw.t === 'n' || raw.t === 'b' || raw.t === 'd') kind = 'v';
+    else if (raw.t === 'e') kind = 'e';
+    else if (String(raw.v ?? '').trim() !== '') kind = 't';
+    else continue;
+
+    const { c, r } = A1(addr);
+    const cell = { addr, kind, text: raw.w ?? String(raw.v ?? ''), f: raw.f || null, flag: null };
+    if (kind === 'f'){
+      formulas++;
+      try {
+        const only = funcNames(parse(tokenize(raw.f))).filter(fn => GOOGLE_ONLY.has(fn));
+        if (only.length) cell.flag = 'Google Sheets only, so the export keeps the value but not the working: ' + only.join(', ') + '.';
+      } catch (e){
+        cell.flag = 'This page’s parser can’t read that formula: ' + e.message + '.';
+      }
+      if (cell.flag) flagged++;
+    }
+    cells.set(r + ',' + c, cell);
+    if (c < minC) minC = c;
+    if (c > maxC) maxC = c;
+    if (r < minR) minR = r;
+    if (r > maxR) maxR = r;
+  }
+  if (!cells.size) return { name, cells, minC: 0, maxC: 0, rows: [], formulas: 0, flagged: 0 };
+
+  // Echo the sheet's layout: every row between the first and last populated one.
+  // The grid is drawn at full height, so on a sheet big enough that the whole
+  // rectangle would be an unusable amount of DOM, keep only the rows that hold
+  // something — real row numbers stay in the gutter, so positions remain the
+  // sheet's own and only empty space is lost.
+  const full = [];
+  for (let r = minR; r <= maxR; r++) full.push(r);
+  const span = (maxC - minC + 1) * full.length;
+  const rows = span <= 60000 ? full : full.filter(r => {
+    for (let c = minC; c <= maxC; c++) if (cells.has(r + ',' + c)) return true;
+    return false;
+  });
+  return { name, cells, minC, maxC, rows, formulas, flagged };
+}
+
+/* ---------- the grid ---------- */
+function draw(){
+  const s = book[sheet], g = $('grid');
+  g.innerHTML = '';
+  g.style.gridTemplateColumns = `3rem repeat(${s.maxC - s.minC + 1}, 2.3rem)`;
+  const frag = document.createDocumentFragment();
+
+  const corner = document.createElement('div');
+  corner.className = 'corner';
+  frag.appendChild(corner);
+  for (let c = s.minC; c <= s.maxC; c++){
+    const h = document.createElement('div');
+    h.className = 'ch';
+    h.textContent = colName(c);
+    frag.appendChild(h);
+  }
+
+  for (const r of s.rows){
+    const h = document.createElement('div');
+    h.className = 'rh';
+    h.textContent = r + 1;
+    frag.appendChild(h);
+    for (let c = s.minC; c <= s.maxC; c++){
+      const box = document.createElement('div');
+      const cell = s.cells.get(r + ',' + c);
+      if (cell){
+        if (cell.kind === 'f'){
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'mark f' + (cell.flag ? ' bad' : '');
+          b.textContent = cell.addr;
+          b.tabIndex = -1;
+          b.dataset.r = r;
+          b.dataset.c = c;
+          b.setAttribute('aria-label', `${cell.addr}, formula ${'=' + cell.f}`);
+          box.appendChild(b);
+        } else {
+          const m = document.createElement('div');
+          m.className = 'mark ' + cell.kind;
+          m.title = cell.addr + '  ' + cell.text;
+          box.appendChild(m);
+        }
+      }
+      frag.appendChild(box);
+    }
+  }
+  g.appendChild(frag);
+  // keep one formula cell reachable by Tab, and arrow keys take over from there
+  const first = g.querySelector('.mark.f');
+  if (first) first.tabIndex = 0;
+}
+
+function markAt(r, c){
+  return $('grid').querySelector(`.mark.f[data-r="${r}"][data-c="${c}"]`);
+}
+
+function select(r, c, focus){
+  const g = $('grid');
+  const prev = sel && markAt(sel.r, sel.c);
+  if (prev) prev.classList.remove('sel');
+  // exactly one formula cell is ever in the tab order; arrow keys move from it
+  g.querySelectorAll('.mark.f[tabindex="0"]').forEach(x => { x.tabIndex = -1; });
+  sel = { r, c };
+  const m = markAt(r, c);
+  if (m){
+    m.classList.add('sel');
+    m.tabIndex = 0;
+    if (focus){ m.focus(); m.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
+  readout();
+}
+
+// walk along a row or column to the next formula cell in that direction
+function step(dc, dr){
+  if (!sel) return;
+  const s = book[sheet];
+  let { r, c } = sel;
+  for (;;){
+    r += dr; c += dc;
+    if (c < s.minC || c > s.maxC || r < 0 || r > s.rows[s.rows.length - 1]) return;
+    const cell = s.cells.get(r + ',' + c);
+    if (cell && cell.kind === 'f'){ select(r, c, true); return; }
+  }
+}
+
+/* ---------- readout ---------- */
+function row(label, value, mono){
+  return `<div><dt>${label}</dt><dd${mono ? ' class="mono"' : ''}>${value}</dd></div>`;
+}
+function renderReadout(si, cell){
+  const ro = $('ro');
+  // nothing selected shows nothing at all, hairline included
+  ro.hidden = !cell;
+  if (!cell){ ro.innerHTML = ''; return; }
+  ro.innerHTML =
+    row('Cell', E(book[si].name) + '!' + E(cell.addr)) +
+    row('Value', cell.text === '' ? '<span class="note">blank</span>' : E(cell.text)) +
+    (cell.f ? row('Formula', '=' + E(cell.f), true) : '') +
+    (cell.flag ? row('Note', '<span class="err">' + E(cell.flag) + '</span>') : '');
+}
+function readout(){
+  const s = book[sheet];
+  renderReadout(sheet, sel && s.cells.get(sel.r + ',' + sel.c));
+}
+
+/* ---------- view 2: the chain ----------
+   Every cell the clicked one rests on, and every cell those rest on, back to
+   the figures that aren't calculated from anything. Laid out in columns by how
+   many steps back they are, deepest on the left, the clicked cell alone on the
+   right. A cell reached by two different routes is drawn once, at its deepest,
+   so every wire runs left to right. */
+const COLROW = /^([A-Za-z]+)([0-9]*)$/;
+function addrOf(a1){
+  const m = COLROW.exec(a1);
+  if (!m) return null;
+  let c = 0;
+  for (const ch of m[1].toUpperCase()) c = c * 26 + (ch.charCodeAt(0) - 64);
+  return { c: c - 1, r: m[2] ? +m[2] - 1 : null };   // null row = a bare column
+}
+const K = (si, r, c) => si + '!' + r + ',' + c;
+const cellAt = (si, r, c) => book[si] && book[si].cells.get(r + ',' + c);
+
+// the cells one formula rests on, resolved onto real sheets and real cells
+function precedents(si, cell){
+  const out = [], seen = new Set();
+  if (!cell || !cell.f) return out;
+  let tree;
+  try { tree = parse(tokenize(cell.f)); } catch { return out; }
+  const add = (tsi, r, c) => {
+    const k = K(tsi, r, c);
+    if (seen.has(k) || !book[tsi].cells.has(r + ',' + c)) return;
+    seen.add(k);
+    out.push({ si: tsi, r, c });
+  };
+  for (const ref of refsOf(tree)){
+    const tsi = ref.sheet == null ? si : sheetIndex.get(ref.sheet);
+    if (tsi === undefined) continue;        // names a sheet this workbook hasn't got
+    const s = book[tsi];
+    if (ref.a1 != null){
+      const a = addrOf(ref.a1);
+      if (a && a.r != null) add(tsi, a.r, a.c);
+      continue;
+    }
+    const a = addrOf(ref.from), b = addrOf(ref.to);
+    if (!a || !b || !s.rows.length) continue;
+    const last = s.rows[s.rows.length - 1];
+    const r0 = Math.min(a.r ?? s.rows[0], b.r ?? s.rows[0]);
+    const r1 = Math.max(a.r ?? last, b.r ?? last);
+    const c0 = Math.min(a.c, b.c), c1 = Math.max(a.c, b.c);
+    // only cells that actually hold something: an empty stretch of a range is
+    // not something the calculation rests on
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) add(tsi, r, c);
+  }
+  return out;
+}
+
+function buildChain(si, r, c){
+  const nodes = new Map(), rootK = K(si, r, c);
+  nodes.set(rootK, { si, r, c, cell: cellAt(si, r, c), depth: 0, pre: [] });
+  let frontier = [rootK], rounds = 0, truncated = false;
+  // bounded on both axes: a sheet can refer to itself in a circle, and a real
+  // CEA can fan out further than is any use to look at
+  while (frontier.length && rounds++ < 200){
+    const next = [];
+    for (const k of frontier){
+      const n = nodes.get(k);
+      if (n.done) continue;
+      n.done = true;
+      const ps = precedents(n.si, n.cell);
+      n.pre = ps.map(p => K(p.si, p.r, p.c));
+      for (const p of ps){
+        const pk = K(p.si, p.r, p.c), d = n.depth + 1;
+        const m = nodes.get(pk);
+        if (!m){
+          if (nodes.size >= 1500){ truncated = true; continue; }
+          nodes.set(pk, { si: p.si, r: p.r, c: p.c, cell: cellAt(p.si, p.r, p.c), depth: d, pre: [] });
+          next.push(pk);
+        } else if (d > m.depth){
+          m.depth = d; m.done = false; next.push(pk);   // seen shallower before; re-layer it
+        }
+      }
+    }
+    frontier = next;
+  }
+  for (const n of nodes.values()) n.pre = n.pre.filter(k => nodes.has(k));
+  return { nodes, rootK, truncated };
+}
+
+function nodeEl(n, k, rootSi, isRoot){
+  const wrap = document.createElement('div');
+  wrap.className = 'node' + (isRoot ? ' root' : '');
+  if (n.si !== rootSi){
+    const lab = document.createElement('span');
+    lab.className = 'sheetlab';
+    lab.textContent = book[n.si].name;
+    wrap.appendChild(lab);
+  }
+  const cell = n.cell;
+  const formula = cell && cell.kind === 'f';
+  const el = document.createElement(formula ? 'button' : 'div');
+  if (formula) el.type = 'button';
+  el.className = 'mark ' + (cell ? cell.kind : 'v') + (cell && cell.flag ? ' bad' : '');
+  el.textContent = cell ? cell.addr : '';
+  el.dataset.k = k;
+  el.title = book[n.si].name + '!' + (cell ? cell.addr + '  ' + cell.text : '');
+  wrap.appendChild(el);
+  els.set(k, el);
+  return wrap;
+}
+
+function drawChain(){
+  const byDepth = [];
+  for (const [k, n] of chain.nodes) (byDepth[n.depth] ||= []).push(k);
+  const box = $('cols');
+  box.innerHTML = '';
+  els = new Map();
+  const rootSi = chain.nodes.get(chain.rootK).si;
+  for (let d = byDepth.length - 1; d >= 0; d--){
+    if (!byDepth[d] || !byDepth[d].length) continue;
+    const col = document.createElement('div');
+    col.className = 'col';
+    for (const k of byDepth[d]) col.appendChild(nodeEl(chain.nodes.get(k), k, rootSi, k === chain.rootK));
+    box.appendChild(col);
+  }
+}
+
+function drawWires(){
+  const plane = $('plane'), svg = $('wires');
+  const w = plane.offsetWidth, h = plane.offsetHeight;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  svg.setAttribute('width', w);
+  svg.setAttribute('height', h);
+  const at = k => {
+    const el = els.get(k);
+    if (!el) return null;
+    return { l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, y: el.offsetTop + el.offsetHeight / 2 };
+  };
+  let d = '';
+  for (const [k, n] of chain.nodes){
+    const a = at(k);
+    if (!a) continue;
+    for (const pk of n.pre){
+      const b = at(pk);
+      if (b) d += `M ${b.r} ${b.y} L ${a.l} ${a.y} `;
+    }
+  }
+  svg.innerHTML = `<path class="wire" d="${d}" />`;
+}
+
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// move one element as if it had travelled from `fromRect` to where it now sits
+function flyFrom(el, fromRect){
+  const to = el.getBoundingClientRect();
+  el.style.transform = `translate(${fromRect.left - to.left}px, ${fromRect.top - to.top}px)`;
+  el.getBoundingClientRect();        // settle at the start before transitioning
+  el.classList.add('flying');
+  el.style.transform = '';
+}
+
+function enterChain(si, r, c){
+  const from = markAt(r, c);
+  const fromRect = from && from.getBoundingClientRect();
+  chainRoot = { si, r, c };
+  chain = buildChain(si, r, c);
+  drawChain();
+  $('plane').classList.add('settling');
+  $('plane').classList.remove('leaving');
+  $('chain').hidden = false;
+  $('chainBack').hidden = false;
+  $('scroll').classList.add('faded');
+  view = 2;
+  drawWires();
+  const root = els.get(chain.rootK);
+  if (root && fromRect && !reduced()){
+    flyFrom(root, fromRect);
+    setTimeout(() => root.classList.remove('flying'), 420);
+  }
+  requestAnimationFrame(() => $('plane').classList.remove('settling'));
+  const n = chain.nodes.get(chain.rootK);
+  renderReadout(n.si, n.cell);
+  if (root) root.classList.add('sel');
+  $('chainBack').focus();
+}
+
+function exitChain(){
+  if (view !== 2) return;
+  view = 1;
+  const root = els.get(chain.rootK);
+  const home = markAt(chainRoot.r, chainRoot.c);
+  $('scroll').classList.remove('faded');
+  $('chainBack').hidden = true;
+  const done = () => { $('chain').hidden = true; $('plane').classList.remove('leaving'); };
+  if (root && home && !reduced()){
+    const a = root.getBoundingClientRect(), b = home.getBoundingClientRect();
+    root.classList.add('flying');
+    root.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px)`;
+    $('plane').classList.add('leaving');
+    setTimeout(() => { root.style.transform = ''; root.classList.remove('flying'); done(); }, 380);
+  } else {
+    done();
+  }
+  if (home) home.focus();
+  readout();
+}
+
+$('cols').addEventListener('click', e => {
+  const el = e.target.closest('.mark');
+  if (!el || !chain) return;
+  const n = chain.nodes.get(el.dataset.k);
+  if (!n) return;
+  els.forEach(x => x.classList.remove('sel'));
+  el.classList.add('sel');
+  renderReadout(n.si, n.cell);
+});
+$('chainBack').onclick = exitChain;
+addEventListener('keydown', e => { if (e.key === 'Escape') exitChain(); });
+
+/* ---------- worksheet tabs ---------- */
+function drawTabs(){
+  const t = $('tabs');
+  t.innerHTML = '';
+  book.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tab';
+    b.setAttribute('aria-pressed', String(i === sheet));
+    b.textContent = s.name;
+    b.onclick = () => { exitChain(); sheet = i; sel = null; draw(); drawTabs(); readout(); $('scroll').scrollTo(0, 0); };
+    t.appendChild(b);
+  });
+}
+
+/* ---------- loading ----------
+   The example is a real .xlsx, built by scripts/example-workbook.py and read
+   through exactly the path a dropped file takes, so there is one reader to get
+   right rather than two that can drift apart. */
+const n = x => x.toLocaleString();
+const fail = msg => { $('fail').textContent = msg; $('fail').hidden = false; };
+
+function show(label, example){
+  exitChain();
+  sheetIndex.clear();
+  book.forEach((s, i) => sheetIndex.set(s.name, i));
+  sheet = book.findIndex(s => s.formulas > 0);
+  if (sheet < 0) sheet = 0;
+  sel = null;
+  const formulas = book.reduce((a, s) => a + s.formulas, 0);
+  const flagged = book.reduce((a, s) => a + s.flagged, 0);
+  $('fname').textContent = label;
+  $('counts').textContent =
+    `${n(book.length)} sheet${book.length === 1 ? '' : 's'} · ${n(formulas)} formula${formulas === 1 ? '' : 's'}` +
+    (flagged ? ` · ${n(flagged)} flagged` : '');
+  $('exBtn').hidden = example;
+  draw(); drawTabs(); readout(); $('scroll').scrollTo(0, 0);
+}
+
+function readBook(bytes){
+  if (!window.XLSX) throw Error('the spreadsheet reader didn’t load from the CDN');
+  const wb = XLSX.read(bytes, { type: 'array', cellFormula: true, cellStyles: false });
+  const read = wb.SheetNames.map(name => readSheet(name, wb.Sheets[name]));
+  if (!read.some(s => s.cells.size)) throw Error('every sheet in it is empty');
+  return read;
+}
+
+async function loadExample(){
+  try {
+    const res = await fetch('example.xlsx');
+    if (!res.ok) throw Error(`example.xlsx came back ${res.status}`);
+    book = readBook(new Uint8Array(await res.arrayBuffer()));
+  } catch (e){
+    // fetch can't reach a neighbouring file over file://, so say so plainly
+    fail(`Couldn’t open the example: ${e.message}. Drop an .xlsx on the page to carry on.`);
+    return;
+  }
+  $('fail').hidden = true;
+  show('Example workbook', true);
+}
+
+async function load(file){
+  let read;
+  try {
+    read = readBook(new Uint8Array(await file.arrayBuffer()));
+  } catch (e){
+    // leave whatever was open in place rather than emptying the page
+    fail(`Couldn’t read that file: ${e.message}.`);
+    return;
+  }
+  book = read;
+  $('fail').hidden = true;
+  show(file.name, false);
+}
+
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (f) load(f); });
+$('exBtn').onclick = () => { $('file').value = ''; $('fail').hidden = true; loadExample(); };
+
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('.mark.f');
+  if (!b) return;
+  const r = +b.dataset.r, c = +b.dataset.c;
+  select(r, c, false);
+  enterChain(sheet, r, c);
+});
+$('grid').addEventListener('keydown', e => {
+  const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!D) return;
+  e.preventDefault();
+  if (!sel){ const b = e.target.closest('.mark.f'); if (b) select(+b.dataset.r, +b.dataset.c, true); return; }
+  step(D[0], D[1]);
+});
+
+// drop anywhere on the page
+let depth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); if (++depth === 1) document.body.classList.add('dragging'); });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('dragleave', () => { if (--depth <= 0){ depth = 0; document.body.classList.remove('dragging'); } });
+addEventListener('drop', e => {
+  e.preventDefault();
+  depth = 0; document.body.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (f) load(f);
+});
+
+loadExample();
+})();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="../../assets/qr.js"></script>
+  </body>
+</html>
