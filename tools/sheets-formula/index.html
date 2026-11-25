@@ -185,6 +185,14 @@
         padding-top: 1.25rem;
         border-top: 1px solid var(--rule);
       }
+      .plain {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 0.95rem;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        color: var(--muted);
+      }
       .note {
         margin: 0 0 1rem;
         color: var(--muted);
@@ -313,125 +321,6 @@
         }
       }
 
-      /* fallback renderer, used only if KaTeX fails to load */
-      .math {
-        display: inline-flex;
-        align-items: center;
-        font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", var(--serif);
-        font-size: 1.5rem;
-        line-height: 1.2;
-        padding: 0.3em 0;
-        white-space: nowrap;
-      }
-      .row {
-        display: inline-flex;
-        align-items: center;
-      }
-      .op {
-        padding: 0 0.22em;
-      }
-      .op.rel {
-        padding: 0 0.35em;
-      }
-      .rm,
-      .fn {
-        font-style: normal;
-      }
-      .fn {
-        margin-right: 0.05em;
-      }
-      i {
-        font-style: italic;
-      }
-      sub {
-        font-size: 0.62em;
-        vertical-align: -0.35em;
-        font-style: normal;
-        line-height: 0;
-      }
-      .sup {
-        align-self: flex-start;
-        font-size: 0.68em;
-        margin-top: -0.15em;
-        margin-left: 0.05em;
-        display: inline-flex;
-        align-items: center;
-      }
-      .frac {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: stretch;
-        margin: 0 0.12em;
-      }
-      .frac > span {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .frac > .num {
-        border-bottom: 0.055em solid currentColor;
-        padding: 0 0.2em 0.12em;
-      }
-      .frac > .den {
-        padding: 0.12em 0.2em 0;
-      }
-      .frac .frac {
-        font-size: 0.9em;
-      }
-      .dl {
-        display: inline-block;
-        font-weight: 300;
-        transform-origin: center;
-      }
-      .pg > .dl:first-child {
-        margin-right: 0.04em;
-      }
-      .pg > .dl:last-child {
-        margin-left: 0.04em;
-      }
-      .sqrt .rad {
-        margin-right: -0.02em;
-      }
-      .sqrt .radicand {
-        border-top: 0.055em solid currentColor;
-        padding: 0.08em 0.12em 0;
-      }
-      .cases {
-        display: inline-grid;
-        grid-template-columns: auto auto;
-        column-gap: 1.4em;
-        row-gap: 0.35em;
-        text-align: left;
-        margin-left: 0.2em;
-      }
-      .cases > span {
-        display: inline-flex;
-        align-items: center;
-      }
-      .txt {
-        font-family: var(--serif);
-        font-size: 0.62em;
-        color: var(--muted);
-        margin-right: 0.5em;
-      }
-      .str {
-        font-family: var(--mono);
-        font-size: 0.7em;
-      }
-      .sheet {
-        font-family: var(--serif);
-        font-size: 0.6em;
-        color: var(--muted);
-        margin-right: 0.1em;
-      }
-      .mat {
-        display: inline-grid;
-        column-gap: 0.8em;
-        row-gap: 0.2em;
-      }
-      .comma {
-        margin-right: 0.35em;
-      }
     </style>
   </head>
   <body>
@@ -481,7 +370,7 @@
 
     <script>
 (() => {
-const { tokenize, parse, L, H, stretch, collectKeys, E } = window.Formula;
+const { tokenize, parse, L, collectKeys, E } = window.Formula;
 
 /* ---------- UI ---------- */
 const $ = id => document.getElementById(id);
@@ -511,8 +400,9 @@ function render(){
     if (window.katex){
       katex.render(tex, out, { displayMode: true, throwOnError: false, strict: false });
     } else {
-      out.innerHTML = `<span class="math">${H(tree, O)}</span>`;
-      stretch(out);
+      // KaTeX unreachable: show the formula as typed rather than keep a second
+      // maths renderer in step with the first
+      out.innerHTML = `<pre class="plain">${E(src.trim())}</pre>`;
     }
   } catch (e){
     out.innerHTML = `<span class="err">Couldn’t parse: ${E(e.message)}</span>`;

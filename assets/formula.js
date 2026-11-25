@@ -2,13 +2,14 @@
    Shared by tools/sheets-formula/ (paste a formula, read it as maths) and
    tools/spreadsheet-explorer/ (read a whole .xlsx and trace its formula chains).
    Extracted from the first of those so there is one parser, not two that drift.
+   There is one maths renderer for the same reason: if KaTeX can't be reached,
+   both pages show the formula as typed rather than keeping a second renderer
+   in step with the first.
 
    window.Formula:
      tokenize(src)        "=A1+B2" or "A1+B2"  -> token list        (throws on bad input)
      parse(tokens)        token list           -> syntax tree       (throws on bad input)
      L(tree, O)           tree                 -> LaTeX, for KaTeX
-     H(tree, O)           tree                 -> HTML, the no-KaTeX fallback
-     stretch(root)        grows H()'s brackets to their content height
      collectKeys(tree)    tree -> ["Inputs!H8", "H167:H178", ...] in formula order
      funcNames(tree)      tree -> ["IF", "SUM", ...], each function named once
      refsOf(tree)         tree -> the cells and ranges it rests on, sheet-aware
@@ -158,19 +159,6 @@ function aliasL(s){
   if (/^[A-Za-z]+$/.test(s)) return `\\mathit{${s}}`;
   return `\\text{${escT(s)}}`;
 }
-// fallback display only (used if KaTeX can't load): a rough LaTeX-lite → HTML
-function aliasH(s){
-  s = s.trim();
-  if (!isRawTeX(s)) return GREEK[s] ? `<i>${GREEK[s]}</i>` : /^[A-Za-z]+$/.test(s) ? `<i>${E(s)}</i>` : `<span class="rm">${E(s)}</span>`;
-  let t = E(s).replace(/\\(?:text|mathrm|mathit|mathbf|operatorname)\{([^{}]*)\}/g, '$1')
-              .replace(/\\([A-Za-z]+)/g, (m, g) => GREEK[g] || g);
-  const grp = x => x.replace(/^\{|\}$/g, '');
-  t = t.replace(/_(\{[^{}]*\}|.)/g, (m, x) => `<sub>${grp(x)}</sub>`)
-       .replace(/\^(\{[^{}]*\}|.)/g, (m, x) => `<sup>${grp(x)}</sup>`)
-       .replace(/[{}]/g, '');
-  return `<span><i>${t}</i></span>`;
-}
-// SUM/PRODUCT as Σ/Π
 function bigOpL(n, O){
   const sym = n.name === 'SUM' ? '\\sum' : '\\prod';
   const a = n.args.map(strip);
@@ -283,97 +271,11 @@ function funcL(n, O){
   return `\\operatorname{${escT(n.name)}}${pl(n.args.map(x => R(strip(x))).join(',\\ '))}`;
 }
 
-/* ---------- HTML ---------- */
+/* ---------- shared by both: escaping ---------- */
 const E = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const row = (...xs) => `<span class="row">${xs.join('')}</span>`;
-const op = (s, rel) => `<span class="op${rel?' rel':''}">${s}</span>`;
-const pg = (inner, l='(', r=')') => `<span class="row pg">${l?`<span class="dl">${l}</span>`:''}${inner}${r?`<span class="dl">${r}</span>`:''}</span>`;
-const fn = s => `<span class="fn">${E(s)}</span>`;
-const REL_H = {'=':'=','<>':'≠','<':'&lt;','>':'&gt;','<=':'≤','>=':'≥'};
 
-function H(n, O){
-  const R = x => H(x, O);
-  const sheet = n.sheet ? `<span class="sheet">${E(n.sheet)}!</span>` : '';
-  switch (n.t){
-    case 'num': return `<span>${n.v}</span>`;
-    case 'str': return `<span class="str">“${E(n.v)}”</span>`;
-    case 'bool': return fn(n.v);
-    case 'empty': return '';
-    case 'ref': { const al = O.alias[refKey(n)]; if (al) return aliasH(al);
-      return row(sheet, O.sub && n.row ? `<span><i>${n.col}</i><sub>${n.row}</sub></span>` : `<span class="rm">${n.col}${n.row}</span>`); }
-    case 'name': return row(sheet, `<span class="rm">${E(n.v)}</span>`);
-    case 'range': if (O.alias[rangeKey(n)]) return aliasH(O.alias[rangeKey(n)]);
-      return row(R(n.a), '<span style="padding:0 .08em">:</span>', R(n.b));
-    case 'paren': { const inner = strip(n); return parenNeeded(inner, O) ? pg(R(inner)) : R(inner); }
-    case 'neg': return row('<span>−</span>', R(n.e));
-    case 'pct': return row(R(n.e), '<span>%</span>');
-    case 'arr': {
-      const cols = Math.max(...n.rows.map(r => r.length));
-      return pg(`<span class="mat" style="grid-template-columns:repeat(${cols},auto)">${n.rows.map(r => r.map(c => `<span class="row" style="justify-content:center">${R(c)}</span>`).join('')).join('')}</span>`, '[', ']');
-    }
-    case 'bin': {
-      if (n.op==='/' && O.frac) return `<span class="frac"><span class="num">${R(strip(n.l))}</span><span class="den">${R(strip(n.r))}</span></span>`;
-      if (n.op==='^') return powH(n.l, n.r, O);
-      if (n.op==='*') return row(R(n.l), op(O.mul==='times' ? '×' : '·'), R(n.r));
-      if (n.op==='-') return row(R(n.l), op('−'), R(n.r));
-      if (n.op==='&') return row(R(n.l), op('&amp;'), R(n.r));
-      if (REL_H[n.op]) return row(R(n.l), op(REL_H[n.op], true), R(n.r));
-      return row(R(n.l), op(E(n.op)), R(n.r));
-    }
-    case 'func': return funcH(n, O);
-  }
-  return '';
-}
-function powH(base, exp, O){
-  const b = strip(base);
-  const bh = (b.t==='bin' && !isFrac(b,O)) || b.t==='neg' || isFrac(b,O) ? pg(H(b,O)) : H(b,O);
-  return row(bh, `<span class="sup">${H(strip(exp),O)}</span>`);
-}
-function funcH(n, O){
-  const a = n.args.map(x => strip(x)), R = x => H(x, O);
-  const args = xs => xs.map(R).join('<span class="comma">,</span>');
-  switch (n.name){
-    case 'SQRT': if (a.length===1) return `<span class="row pg sqrt"><span class="dl rad">√</span><span class="row radicand">${R(a[0])}</span></span>`; break;
-    case 'ABS': if (a.length===1) return pg(R(a[0]), '|', '|');
-    break;
-    case 'POWER': if (a.length===2) return powH(a[0], a[1], O); break;
-    case 'EXP': if (a.length===1) return row('<i>e</i>', `<span class="sup">${R(a[0])}</span>`); break;
-    case 'LN': if (a.length===1) return row(fn('ln'), pg(R(a[0]))); break;
-    case 'LOG10': if (a.length===1) return row(fn('log'), '<sub>10</sub>', pg(R(a[0]))); break;
-    case 'LOG':
-      if (a.length===2) return row(fn('log'), `<sub>${R(a[1])}</sub>`, pg(R(a[0])));
-      if (a.length===1) return row(fn('log'), '<sub>10</sub>', pg(R(a[0])));
-      break;
-    case 'PI': if (a.length===0) return '<span>π</span>'; break;
-    case 'SUM': case 'PRODUCT':
-      if (O.sigma && a.length) return row(`<span style="font-size:1.35em">${n.name==='SUM'?'Σ':'Π'}</span>`, pg(args(a)));
-      break;
-    case 'IF': case 'IFS':
-      if (O.cases && a.length>=2){
-        const rows = casesRows(n);
-        const cells = rows.map(([v,c]) =>
-          `<span>${R(strip(v))}</span><span>${c ? `<span class="txt">if</span>${R(strip(c))}` : '<span class="txt">otherwise</span>'}</span>`).join('');
-        return pg(`<span class="cases">${cells}</span>`, '{', '');
-      }
-  }
-  return row(fn(n.name), pg(args(a)));
-}
-
-/* stretch delimiters to their content height */
-function stretch(root){
-  root.querySelectorAll('.pg').forEach(g => {
-    const kids = [...g.children];
-    let h = 0;
-    kids.forEach(k => { if (!k.classList.contains('dl')) h = Math.max(h, k.getBoundingClientRect().height); });
-    const fs = parseFloat(getComputedStyle(g).fontSize);
-    const s = h / (fs * 1.15);
-    kids.filter(k => k.classList.contains('dl')).forEach(d => {
-      d.style.transform = s > 1.08 ? `scaleY(${s.toFixed(3)})` : '';
-    });
-  });
-}
 window.Formula = {
-  tokenize, parse, L, H, stretch,
+  tokenize, parse, L,
   collectKeys, refsOf, funcNames, refKey, rangeKey, strip, escT, E,
 };
 })();

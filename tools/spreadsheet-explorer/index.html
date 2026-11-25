@@ -14,9 +14,14 @@
     <meta property="og:description" content="Open an .xlsx in your browser and see which of its cells are formulas and which are the numbers they rest on." />
     <meta property="og:url" content="https://theo-brn.github.io/Explorables/tools/spreadsheet-explorer/" />
     <meta name="twitter:card" content="summary" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"
+    />
     <script src="../../assets/theme.js"></script>
     <script src="../../assets/github.js"></script>
     <script src="../../assets/formula.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
     <link
       href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
       rel="stylesheet"
@@ -84,12 +89,6 @@
         line-height: 1.15;
         margin: 0;
       }
-      svg {
-        width: 100%;
-        height: auto;
-        display: block;
-      }
-
       .backs {
         display: grid;
         justify-items: start;
@@ -230,12 +229,13 @@
       .plane {
         position: relative;
         margin: auto;
+        flex: none;
       }
       .wires {
         position: absolute;
-        inset: 0;
-        width: auto;
-        height: auto;
+        top: 0;
+        left: 0;
+        display: block;
         pointer-events: none;
       }
       .wire {
@@ -246,6 +246,7 @@
       .cols {
         display: grid;
         grid-auto-flow: column;
+        grid-auto-columns: max-content;
         gap: 0 3.25rem;
         align-items: center;
         position: relative;
@@ -260,6 +261,23 @@
         display: grid;
         justify-items: center;
         gap: 0.1rem;
+      }
+      /* a wire between distant columns passes over whatever sits between them,
+         so a mark is opaque rather than letting the line show through it */
+      .col .mark {
+        background: var(--paper);
+      }
+      /* an input square has no formula to open, so its value is simply always
+         shown beneath it */
+      .nodeval {
+        font-size: 0.6rem;
+        line-height: 1.2;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        max-width: 7rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .sheetlab {
         font-size: 0.6rem;
@@ -285,6 +303,48 @@
       .col .mark.t {
         color: var(--muted);
         opacity: 0.55;
+      }
+      /* opened: the circle becomes a rounded box holding the cell's address,
+         what it came out as, and the formula set as maths */
+      .col .mark.f.open {
+        width: auto;
+        height: auto;
+        min-width: 1.95rem;
+        border-radius: 9px;
+        padding: 0.4rem 0.6rem 0.5rem;
+        display: grid;
+        justify-items: start;
+        gap: 0.15rem;
+        font-size: 1rem;
+        background: var(--paper);
+      }
+      .mhead {
+        display: flex;
+        gap: 0.7rem;
+        align-items: baseline;
+        font-size: 0.65rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .maddr {
+        font-weight: 600;
+        letter-spacing: 0.04em;
+      }
+      .mbody {
+        color: var(--ink);
+        font-size: 0.95rem;
+      }
+      .mbody code {
+        font-family: var(--mono);
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .col .mark.f.open.sel {
+        background: var(--paper);
+        color: var(--r);
+      }
+      .col .mark.f.open.bad.sel {
+        color: var(--nr);
       }
       .col .mark.sel {
         background: var(--r);
@@ -583,7 +643,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script>
 (() => {
-const { tokenize, parse, funcNames, refsOf, E } = window.Formula;
+const { tokenize, parse, funcNames, refsOf, L, E } = window.Formula;
 const $ = id => document.getElementById(id);
 
 /* A1 addresses, done here rather than through SheetJS so that drawing a sheet
@@ -872,6 +932,48 @@ function buildChain(si, r, c){
   return { nodes, rootK, truncated };
 }
 
+/* How a formula is set as maths here: cell refs as subscripts, division as a
+   fraction, IF as a cases brace. SUM stays as SUM rather than becoming a Σ with
+   limits, because in a chain the point is which cells it adds, and those are
+   drawn as their own circles alongside. */
+const MATHS = { sub: true, frac: true, cases: true, sigma: false, mul: 'cdot', alias: {} };
+
+function nodeContent(k){
+  const n = chain.nodes.get(k), el = els.get(k);
+  if (!el) return;
+  const cell = n.cell;
+  if (!n.open || !cell || !cell.f){
+    el.classList.remove('open');
+    el.textContent = cell ? cell.addr : '';
+    return;
+  }
+  el.classList.add('open');
+  el.innerHTML = '';
+  const head = document.createElement('span');
+  head.className = 'mhead';
+  head.innerHTML = `<span class="maddr">${E(cell.addr)}</span>`
+    + (cell.text === '' ? '' : `<span class="mval">${E(cell.text)}</span>`);
+  const body = document.createElement('span');
+  body.className = 'mbody';
+  // KaTeX if it loaded, the formula as typed if it didn't: a second maths
+  // renderer is not worth keeping in step for a CDN outage
+  const plain = () => { body.innerHTML = `<code>=${E(cell.f)}</code>`; };
+  try {
+    const tex = L(parse(tokenize(cell.f)), MATHS);
+    if (window.katex) katex.render(tex, body, { throwOnError: false, strict: false });
+    else plain();
+  } catch { plain(); }
+  el.append(head, body);
+}
+
+function toggleNode(k){
+  const n = chain.nodes.get(k);
+  if (!n || !n.cell || !n.cell.f) return;
+  n.open = !n.open;
+  nodeContent(k);
+  drawWires();          // the box changed size, so every wire moved
+}
+
 function nodeEl(n, k, rootSi, isRoot){
   const wrap = document.createElement('div');
   wrap.className = 'node' + (isRoot ? ' root' : '');
@@ -890,6 +992,12 @@ function nodeEl(n, k, rootSi, isRoot){
   el.dataset.k = k;
   el.title = book[n.si].name + '!' + (cell ? cell.addr + '  ' + cell.text : '');
   wrap.appendChild(el);
+  if (!formula && cell && cell.text !== ''){
+    const v = document.createElement('span');
+    v.className = 'nodeval';
+    v.textContent = cell.text;
+    wrap.appendChild(v);
+  }
   els.set(k, el);
   return wrap;
 }
@@ -935,10 +1043,13 @@ function drawWires(){
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// move one element as if it had travelled from `fromRect` to where it now sits
+// move one element as if it had travelled from `fromRect` to where it now sits.
+// Centres, not corners: the root is already a box by the time it flies, and
+// matching corners would make it lurch.
+const centre = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 function flyFrom(el, fromRect){
-  const to = el.getBoundingClientRect();
-  el.style.transform = `translate(${fromRect.left - to.left}px, ${fromRect.top - to.top}px)`;
+  const a = centre(fromRect), b = centre(el.getBoundingClientRect());
+  el.style.transform = `translate(${a.x - b.x}px, ${a.y - b.y}px)`;
   el.getBoundingClientRect();        // settle at the start before transitioning
   el.classList.add('flying');
   el.style.transform = '';
@@ -950,12 +1061,15 @@ function enterChain(si, r, c){
   chainRoot = { si, r, c };
   chain = buildChain(si, r, c);
   drawChain();
+  const rootNode = chain.nodes.get(chain.rootK);
+  if (rootNode.cell && rootNode.cell.f) rootNode.open = true;
   $('plane').classList.add('settling');
   $('plane').classList.remove('leaving');
   $('chain').hidden = false;
   $('chainBack').hidden = false;
   $('scroll').classList.add('faded');
   view = 2;
+  nodeContent(chain.rootK);     // before measuring, so the flight lands on the final box
   drawWires();
   const root = els.get(chain.rootK);
   if (root && fromRect && !reduced()){
@@ -963,8 +1077,7 @@ function enterChain(si, r, c){
     setTimeout(() => root.classList.remove('flying'), 420);
   }
   requestAnimationFrame(() => $('plane').classList.remove('settling'));
-  const n = chain.nodes.get(chain.rootK);
-  renderReadout(n.si, n.cell);
+  renderReadout(rootNode.si, rootNode.cell);
   if (root) root.classList.add('sel');
   $('chainBack').focus();
 }
@@ -978,9 +1091,9 @@ function exitChain(){
   $('chainBack').hidden = true;
   const done = () => { $('chain').hidden = true; $('plane').classList.remove('leaving'); };
   if (root && home && !reduced()){
-    const a = root.getBoundingClientRect(), b = home.getBoundingClientRect();
+    const a = centre(root.getBoundingClientRect()), b = centre(home.getBoundingClientRect());
     root.classList.add('flying');
-    root.style.transform = `translate(${b.left - a.left}px, ${b.top - a.top}px)`;
+    root.style.transform = `translate(${b.x - a.x}px, ${b.y - a.y}px)`;
     $('plane').classList.add('leaving');
     setTimeout(() => { root.style.transform = ''; root.classList.remove('flying'); done(); }, 380);
   } else {
@@ -998,6 +1111,7 @@ $('cols').addEventListener('click', e => {
   els.forEach(x => x.classList.remove('sel'));
   el.classList.add('sel');
   renderReadout(n.si, n.cell);
+  toggleNode(el.dataset.k);
 });
 $('chainBack').onclick = exitChain;
 addEventListener('keydown', e => { if (e.key === 'Escape') exitChain(); });
