@@ -196,8 +196,15 @@
          its headers fade back, because the rows and columns stop meaning
          anything once you are looking at one calculation. The clicked circle is
          the one thing that doesn't fade: it travels from where it sat in the
-         grid to the right-hand end of the chain, so the new view is visibly the
-         old one rearranged rather than a different page. */
+         grid to the head of the chain, so the new view is visibly the old one
+         rearranged rather than a different page.
+
+         The cell you clicked sits at the left and everything it rests on fans
+         out to its right, so the thing you came to look at is the one thing
+         that never moves: opening a box further down the tree can only push its
+         own side further right, never shift the root out from under you. The
+         wires carry no arrowheads, so nothing claims a flow direction — the
+         root's position is what orients the picture. */
       .frame {
         position: relative;
       }
@@ -223,12 +230,13 @@
         position: absolute;
         inset: 0;
         display: flex;
+        justify-content: flex-start;
+        align-items: safe center;
         overflow: auto;
         padding: 1.75rem 1.5rem;
       }
       .plane {
         position: relative;
-        margin: auto;
         flex: none;
       }
       .wires {
@@ -1002,6 +1010,11 @@ function nodeEl(n, k, rootSi, isRoot){
   return wrap;
 }
 
+// The cell you clicked comes first and its precedents fan away from it.
+// Set this false to put the root on the right and read the tree as dataflow;
+// drawChain and drawWires are the only two places that care.
+const FAN_RIGHT = true;
+
 function drawChain(){
   const byDepth = [];
   for (const [k, n] of chain.nodes) (byDepth[n.depth] ||= []).push(k);
@@ -1009,7 +1022,8 @@ function drawChain(){
   box.innerHTML = '';
   els = new Map();
   const rootSi = chain.nodes.get(chain.rootK).si;
-  for (let d = byDepth.length - 1; d >= 0; d--){
+  const depths = [...byDepth.keys()];
+  for (const d of (FAN_RIGHT ? depths : depths.reverse())){
     if (!byDepth[d] || !byDepth[d].length) continue;
     const col = document.createElement('div');
     col.className = 'col';
@@ -1035,10 +1049,23 @@ function drawWires(){
     if (!a) continue;
     for (const pk of n.pre){
       const b = at(pk);
-      if (b) d += `M ${b.r} ${b.y} L ${a.l} ${a.y} `;
+      if (!b) continue;
+      // from the cell to the cell it rests on, whichever side that now sits
+      d += FAN_RIGHT ? `M ${a.r} ${a.y} L ${b.l} ${b.y} `
+                     : `M ${b.r} ${b.y} L ${a.l} ${a.y} `;
     }
   }
   svg.innerHTML = `<path class="wire" d="${d}" />`;
+}
+
+// the root is the anchor, so the view opens with it in the frame rather than
+// wherever a tall fan of precedents happens to push it
+function centreOnRoot(){
+  const box = $('chain'), root = els.get(chain.rootK);
+  if (!root) return;
+  box.scrollLeft = 0;
+  const b = box.getBoundingClientRect(), r = root.getBoundingClientRect();
+  box.scrollTop += (r.top + r.height / 2) - (b.top + b.height / 2);
 }
 
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1071,6 +1098,7 @@ function enterChain(si, r, c){
   view = 2;
   nodeContent(chain.rootK);     // before measuring, so the flight lands on the final box
   drawWires();
+  centreOnRoot();               // and before measuring, so the flight lands where it stays
   const root = els.get(chain.rootK);
   if (root && fromRect && !reduced()){
     flyFrom(root, fromRect);
