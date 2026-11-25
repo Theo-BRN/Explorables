@@ -148,11 +148,6 @@
       .fname {
         font-weight: 600;
       }
-      .counts {
-        color: var(--muted);
-        font-size: 0.9rem;
-        font-variant-numeric: tabular-nums;
-      }
       .bar .right {
         margin-left: auto;
         display: flex;
@@ -205,30 +200,9 @@
          own side further right, never shift the root out from under you. The
          wires carry no arrowheads, so nothing claims a flow direction — the
          root's position is what orients the picture. */
-      .frame {
-        position: relative;
-      }
-      .scroll.faded {
-        overflow: hidden;
-        pointer-events: none;
-      }
-      .scroll .mark,
-      .scroll .ch,
-      .scroll .rh,
-      .scroll .corner {
-        transition: opacity 0.3s;
-      }
-      .scroll.faded .mark {
-        opacity: 0;
-      }
-      .scroll.faded .ch,
-      .scroll.faded .rh,
-      .scroll.faded .corner {
-        opacity: 0.25;
-      }
       .chain {
-        position: absolute;
-        inset: 0;
+        position: relative;
+        min-height: 0;
         display: flex;
         justify-content: flex-start;
         align-items: safe center;
@@ -381,17 +355,7 @@
       .flying {
         transition: transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
       }
-      .chain-back {
-        position: absolute;
-        top: 0.6rem;
-        left: 0.6rem;
-        z-index: 4;
-      }
       @media (prefers-reduced-motion: reduce) {
-        .scroll .mark,
-        .scroll .ch,
-        .scroll .rh,
-        .scroll .corner,
         .plane .node,
         .plane .wires,
         .flying {
@@ -399,47 +363,64 @@
         }
       }
 
-      /* ---------- worksheet tabs, at the foot of the frame, as a spreadsheet
-         puts them ---------- */
-      .tabs {
-        display: flex;
-        overflow-x: auto;
-        gap: 1.25rem;
-        padding-top: 0.6rem;
-      }
-      .tab {
-        flex: none;
+      /* ---------- which worksheet ----------
+         A strip of tabs said "this is a spreadsheet". The page no longer looks
+         like one, and a workbook can have twenty sheets, so this is just the
+         quickest way to get to the one you want. */
+      .sheets {
         font: inherit;
         font-size: 0.95rem;
-        color: var(--muted);
+        color: var(--ink);
         background: none;
         border: 0;
-        border-bottom: 2px solid transparent;
-        padding: 0.15rem 0 0.4rem;
+        border-bottom: 1px solid var(--rule);
+        border-radius: 0;
+        padding: 0 0 0.15rem;
         cursor: pointer;
-        white-space: nowrap;
+        max-width: 16rem;
       }
-      .tab:hover {
-        color: var(--ink);
+      .sheets:hover {
+        border-bottom-color: var(--muted);
       }
-      .tab[aria-pressed="true"] {
-        color: var(--ink);
-        border-bottom-color: var(--r);
-      }
-      .tab:focus-visible {
+      .sheets:focus-visible {
         outline: 2px solid var(--r);
-        outline-offset: 2px;
+        outline-offset: 3px;
       }
 
-      /* ---------- the grid ----------
-         A bounded frame the sheet scrolls inside, so the sheet stays one object
-         in a fixed place on the page. That does mean the wheel changes meaning
-         as the pointer crosses into it; scroll chaining is deliberately left on
-         (no overscroll-behavior) so that reaching an edge hands the page back. */
+      /* ---------- the split ----------
+         The sheet is a permanent panel on the left and the chain fills the rest,
+         so there is no view to switch between and nothing to go back to: the
+         panel is how you navigate. The sheet is drawn small because its circles
+         are there to be found and clicked, not read — each one says which cell
+         it is on hover instead. */
+      .split {
+        /* one cell pitch, used by the stylesheet and by the inline template
+           the grid is drawn with, so the two can't drift apart */
+        --pitch: 1.4rem;
+        --gutter: 2.2rem;
+        display: grid;
+        /* 13 columns and a half: a sheet that fits shows whole, and one that
+           doesn't is cut mid-column, which is what says it scrolls sideways.
+           = gutter + 13.5 x pitch */
+        grid-template-columns: fit-content(21.1rem) minmax(0, 1fr);
+        /* an explicit row: left implicit it is auto-sized to the content and
+           the sheet spills straight out of the bottom of the frame */
+        grid-template-rows: minmax(0, 1fr);
+        height: min(70vh, 38rem);
+        border-block: 1px solid var(--rule);
+      }
+      .panel {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        /* a floor as well as the track's ceiling, so the panel doesn't lurch
+           narrower when you move to a sheet that only uses three columns */
+        min-width: 11rem;
+        min-height: 0;
+        border-right: 1px solid var(--rule);
+      }
       .scroll {
         overflow: auto;
-        max-height: min(70vh, 38rem);
-        border-block: 1px solid var(--rule);
+        min-height: 0;
       }
       .grid {
         display: grid;
@@ -449,7 +430,7 @@
         user-select: none;
       }
       .grid > * {
-        height: 2.3rem;
+        height: 1.4rem;
         display: grid;
         place-items: center;
       }
@@ -458,7 +439,7 @@
       .corner {
         position: sticky;
         color: var(--muted);
-        font-size: 0.7rem;
+        font-size: 0.6rem;
         background: var(--paper);
       }
       .ch {
@@ -470,7 +451,7 @@
         left: 0;
         z-index: 2;
         justify-content: end;
-        padding-right: 0.45rem;
+        padding-right: 0.35rem;
         box-shadow: 1px 0 0 var(--rule);
       }
       .corner {
@@ -530,10 +511,32 @@
         height: 0.65rem;
         color: var(--rule);
       }
+      /* only the panel is reduced; the chain is the thing being read */
+      .grid .mark.f {
+        width: 1rem;
+        height: 1rem;
+      }
+      .grid .mark.v,
+      .grid .mark.e {
+        width: 0.6rem;
+        height: 0.6rem;
+      }
+      .grid .mark.t {
+        width: 0.4rem;
+        height: 0.4rem;
+      }
+      /* the hovered cell says where it is by lighting its own row and column,
+         which is instant, where waiting on a native tooltip is not */
+      .ch.hot,
+      .rh.hot {
+        color: var(--ink);
+        background: var(--tint);
+      }
 
-      /* ---------- the key, above the grid it explains ---------- */
+      /* ---------- the key, at the foot of the panel ---------- */
       .legend {
-        padding-bottom: 0.75rem;
+        padding: 0.45rem 0.6rem;
+        border-top: 1px solid var(--rule);
         display: flex;
         flex-wrap: wrap;
         gap: 0.35rem 1.1rem;
@@ -567,39 +570,6 @@
         color: var(--rule);
       }
 
-      /* ---------- selected-cell readout ---------- */
-      .ro {
-        margin: 1.5rem 0 0;
-        border-top: 1px solid var(--rule);
-      }
-      .ro > div {
-        display: grid;
-        grid-template-columns: 5.5rem minmax(0, 1fr);
-        gap: 0.25rem 1rem;
-        padding: 0.6rem 0;
-        border-bottom: 1px solid var(--rule);
-      }
-      @media (max-width: 34rem) {
-        .ro > div {
-          grid-template-columns: 1fr;
-        }
-      }
-      .ro dt {
-        color: var(--muted);
-        font-size: 0.8rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-      }
-      .ro dd {
-        margin: 0;
-        min-width: 0;
-        overflow-wrap: anywhere;
-        font-variant-numeric: tabular-nums;
-      }
-      .ro dd.mono {
-        font-family: var(--mono);
-        font-size: 0.92rem;
-      }
     </style>
   </head>
   <body>
@@ -611,7 +581,7 @@
 
       <div class="bar">
         <span class="fname" id="fname"></span>
-        <span class="counts" id="counts"></span>
+        <select class="sheets" id="sheets" aria-label="Worksheet"></select>
         <div class="right">
           <label class="btn" id="pick"
             >Open an .xlsx<input type="file" id="file" accept=".xlsx,.xlsm" /></label
@@ -622,30 +592,24 @@
         </div>
       </div>
       <p class="note err" id="fail" hidden></p>
-
-      <div class="legend">
-        <span><i class="key f"></i>formula</span>
-        <span><i class="key v"></i>value</span>
-        <span><i class="key t"></i>text</span>
-      </div>
-
-      <div class="frame">
-        <div class="scroll" id="scroll">
-          <div class="grid" id="grid"></div>
+      <div class="split">
+        <div class="panel">
+          <div class="scroll" id="scroll">
+            <div class="grid" id="grid"></div>
+          </div>
+          <div class="legend">
+            <span><i class="key f"></i>formula</span>
+            <span><i class="key v"></i>value</span>
+            <span><i class="key t"></i>text</span>
+          </div>
         </div>
-        <div class="chain" id="chain" hidden>
+        <div class="chain" id="chain">
           <div class="plane" id="plane">
             <svg class="wires" id="wires" aria-hidden="true"></svg>
             <div class="cols" id="cols"></div>
           </div>
         </div>
-        <button class="btn chain-back" type="button" id="chainBack" hidden>
-          ← Sheet
-        </button>
       </div>
-      <div class="tabs" id="tabs" role="group" aria-label="Worksheets"></div>
-
-      <dl class="ro" id="ro"></dl>
     </main>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -696,8 +660,7 @@ const GOOGLE_ONLY = new Set([
 let book = null;      // [{ name, cells: Map("r,c" -> cell), minC, maxC, rows: [r], formulas, flagged }]
 let sheet = 0;        // index into book
 let sel = null;       // { r, c } within the active sheet
-let view = 1;         // 1 = the sheet, 2 = one cell's chain laid over it
-let chain = null;     // { nodes, rootK, truncated } while view 2 is up
+let chain = null;     // { nodes, rootK, truncated } for whatever is open beside the sheet
 let chainRoot = null; // { si, r, c } the cell the chain hangs from
 let els = new Map();  // node key -> the mark drawn for it
 const sheetIndex = new Map();   // sheet name -> index into book
@@ -756,7 +719,7 @@ function readSheet(name, ws){
 function draw(){
   const s = book[sheet], g = $('grid');
   g.innerHTML = '';
-  g.style.gridTemplateColumns = `3rem repeat(${s.maxC - s.minC + 1}, 2.3rem)`;
+  g.style.gridTemplateColumns = `var(--gutter) repeat(${s.maxC - s.minC + 1}, var(--pitch))`;
   const frag = document.createDocumentFragment();
 
   const corner = document.createElement('div');
@@ -765,6 +728,7 @@ function draw(){
   for (let c = s.minC; c <= s.maxC; c++){
     const h = document.createElement('div');
     h.className = 'ch';
+    h.dataset.c = c;
     h.textContent = colName(c);
     frag.appendChild(h);
   }
@@ -772,26 +736,30 @@ function draw(){
   for (const r of s.rows){
     const h = document.createElement('div');
     h.className = 'rh';
+    h.dataset.r = r;
     h.textContent = r + 1;
     frag.appendChild(h);
     for (let c = s.minC; c <= s.maxC; c++){
       const box = document.createElement('div');
+      box.className = 'cell';
+      box.dataset.r = r;
+      box.dataset.c = c;
       const cell = s.cells.get(r + ',' + c);
       if (cell){
         if (cell.kind === 'f'){
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'mark f' + (cell.flag ? ' bad' : '');
-          b.textContent = cell.addr;
           b.tabIndex = -1;
           b.dataset.r = r;
           b.dataset.c = c;
+          // the circle carries no address: at this size it couldn't be read.
+          // Hovering lights its row and column instead, which is instant.
           b.setAttribute('aria-label', `${cell.addr}, formula ${'=' + cell.f}`);
           box.appendChild(b);
         } else {
           const m = document.createElement('div');
           m.className = 'mark ' + cell.kind;
-          m.title = cell.addr + '  ' + cell.text;
           box.appendChild(m);
         }
       }
@@ -803,6 +771,23 @@ function draw(){
   const first = g.querySelector('.mark.f');
   if (first) first.tabIndex = 0;
 }
+
+/* which row and column the pointer is over: the cell says where it is by
+   lighting its own headers, rather than by waiting on a native tooltip */
+let hotR = null, hotC = null;
+function hot(r, c){
+  const g = $('grid');
+  if (hotC !== null) g.querySelector(`.ch[data-c="${hotC}"]`)?.classList.remove('hot');
+  if (hotR !== null) g.querySelector(`.rh[data-r="${hotR}"]`)?.classList.remove('hot');
+  hotR = r; hotC = c;
+  if (c !== null) g.querySelector(`.ch[data-c="${c}"]`)?.classList.add('hot');
+  if (r !== null) g.querySelector(`.rh[data-r="${r}"]`)?.classList.add('hot');
+}
+$('grid').addEventListener('mouseover', e => {
+  const box = e.target.closest('.cell');
+  hot(box ? +box.dataset.r : null, box ? +box.dataset.c : null);
+});
+$('grid').addEventListener('mouseleave', () => hot(null, null));
 
 function markAt(r, c){
   return $('grid').querySelector(`.mark.f[data-r="${r}"][data-c="${c}"]`);
@@ -821,7 +806,6 @@ function select(r, c, focus){
     m.tabIndex = 0;
     if (focus){ m.focus(); m.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
   }
-  readout();
 }
 
 // walk along a row or column to the next formula cell in that direction
@@ -835,26 +819,6 @@ function step(dc, dr){
     const cell = s.cells.get(r + ',' + c);
     if (cell && cell.kind === 'f'){ select(r, c, true); return; }
   }
-}
-
-/* ---------- readout ---------- */
-function row(label, value, mono){
-  return `<div><dt>${label}</dt><dd${mono ? ' class="mono"' : ''}>${value}</dd></div>`;
-}
-function renderReadout(si, cell){
-  const ro = $('ro');
-  // nothing selected shows nothing at all, hairline included
-  ro.hidden = !cell;
-  if (!cell){ ro.innerHTML = ''; return; }
-  ro.innerHTML =
-    row('Cell', E(book[si].name) + '!' + E(cell.addr)) +
-    row('Value', cell.text === '' ? '<span class="note">blank</span>' : E(cell.text)) +
-    (cell.f ? row('Formula', '=' + E(cell.f), true) : '') +
-    (cell.flag ? row('Note', '<span class="err">' + E(cell.flag) + '</span>') : '');
-}
-function readout(){
-  const s = book[sheet];
-  renderReadout(sheet, sel && s.cells.get(sel.r + ',' + sel.c));
 }
 
 /* ---------- view 2: the chain ----------
@@ -1082,7 +1046,7 @@ function flyFrom(el, fromRect){
   el.style.transform = '';
 }
 
-function enterChain(si, r, c){
+function showChain(si, r, c){
   const from = markAt(r, c);
   const fromRect = from && from.getBoundingClientRect();
   chainRoot = { si, r, c };
@@ -1091,44 +1055,58 @@ function enterChain(si, r, c){
   const rootNode = chain.nodes.get(chain.rootK);
   if (rootNode.cell && rootNode.cell.f) rootNode.open = true;
   $('plane').classList.add('settling');
-  $('plane').classList.remove('leaving');
-  $('chain').hidden = false;
-  $('chainBack').hidden = false;
-  $('scroll').classList.add('faded');
-  view = 2;
   nodeContent(chain.rootK);     // before measuring, so the flight lands on the final box
   drawWires();
   centreOnRoot();               // and before measuring, so the flight lands where it stays
   const root = els.get(chain.rootK);
-  if (root && fromRect && !reduced()){
-    flyFrom(root, fromRect);
-    setTimeout(() => root.classList.remove('flying'), 420);
+  if (root){
+    root.classList.add('sel');
+    // the circle travels out of the panel into its place at the head of the
+    // chain, so the two halves of the page stay visibly the same thing
+    if (fromRect && !reduced()){
+      flyFrom(root, fromRect);
+      setTimeout(() => root.classList.remove('flying'), 420);
+    }
   }
   requestAnimationFrame(() => $('plane').classList.remove('settling'));
-  renderReadout(rootNode.si, rootNode.cell);
-  if (root) root.classList.add('sel');
-  $('chainBack').focus();
 }
 
-function exitChain(){
-  if (view !== 2) return;
-  view = 1;
-  const root = els.get(chain.rootK);
-  const home = markAt(chainRoot.r, chainRoot.c);
-  $('scroll').classList.remove('faded');
-  $('chainBack').hidden = true;
-  const done = () => { $('chain').hidden = true; $('plane').classList.remove('leaving'); };
-  if (root && home && !reduced()){
-    const a = centre(root.getBoundingClientRect()), b = centre(home.getBoundingClientRect());
-    root.classList.add('flying');
-    root.style.transform = `translate(${b.x - a.x}px, ${b.y - a.y}px)`;
-    $('plane').classList.add('leaving');
-    setTimeout(() => { root.style.transform = ''; root.classList.remove('flying'); done(); }, 380);
-  } else {
-    done();
+function clearChain(){
+  chain = null;
+  chainRoot = null;
+  els = new Map();
+  $('cols').innerHTML = '';
+  $('wires').innerHTML = '';
+}
+
+/* Where to open: a formula no other formula refers to is where a calculation
+   ends, so that is what the page shows first. Of those, the one resting on the
+   most cells — otherwise a stray one-line formula at the bottom of a sheet wins
+   over the result the sheet was built to produce. */
+function pickOpening(si){
+  const s = book[si];
+  if (!s) return null;
+  const used = new Set();
+  for (let i = 0; i < book.length; i++)
+    for (const cell of book[i].cells.values())
+      if (cell.f) for (const p of precedents(i, cell)) used.add(K(p.si, p.r, p.c));
+  const ends = [];
+  for (const [rc, cell] of s.cells){
+    if (!cell.f) continue;
+    const [r, c] = rc.split(',').map(Number);
+    if (!used.has(K(si, r, c))) ends.push({ r, c });
   }
-  if (home) home.focus();
-  readout();
+  if (!ends.length) return null;
+  ends.sort((a, b) => a.r - b.r || a.c - b.c);
+  // chains are cheap to build but not free, so on a sheet that is mostly
+  // endpoints, take the last one rather than measuring them all
+  if (ends.length > 25) return ends[ends.length - 1];
+  let best = ends[0], size = -1;
+  for (const e of ends){
+    const n = buildChain(si, e.r, e.c).nodes.size;
+    if (n >= size){ size = n; best = e; }
+  }
+  return best;
 }
 
 $('cols').addEventListener('click', e => {
@@ -1138,26 +1116,27 @@ $('cols').addEventListener('click', e => {
   if (!n) return;
   els.forEach(x => x.classList.remove('sel'));
   el.classList.add('sel');
-  renderReadout(n.si, n.cell);
   toggleNode(el.dataset.k);
 });
-$('chainBack').onclick = exitChain;
-addEventListener('keydown', e => { if (e.key === 'Escape') exitChain(); });
 
-/* ---------- worksheet tabs ---------- */
-function drawTabs(){
-  const t = $('tabs');
-  t.innerHTML = '';
+/* ---------- which worksheet ---------- */
+function drawSheets(){
+  const box = $('sheets');
+  box.innerHTML = '';
   book.forEach((s, i) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tab';
-    b.setAttribute('aria-pressed', String(i === sheet));
-    b.textContent = s.name;
-    b.onclick = () => { exitChain(); sheet = i; sel = null; draw(); drawTabs(); readout(); $('scroll').scrollTo(0, 0); };
-    t.appendChild(b);
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = s.name;
+    box.appendChild(o);
   });
+  box.value = String(sheet);
 }
+$('sheets').addEventListener('change', e => {
+  sheet = +e.target.value;
+  sel = null;
+  draw();
+  $('scroll').scrollTo(0, 0);
+});
 
 /* ---------- loading ----------
    The example is a real .xlsx, built by scripts/example-workbook.py and read
@@ -1167,7 +1146,7 @@ const n = x => x.toLocaleString();
 const fail = msg => { $('fail').textContent = msg; $('fail').hidden = false; };
 
 function show(label, example){
-  exitChain();
+  clearChain();
   sheetIndex.clear();
   book.forEach((s, i) => sheetIndex.set(s.name, i));
   sheet = book.findIndex(s => s.formulas > 0);
@@ -1176,11 +1155,15 @@ function show(label, example){
   const formulas = book.reduce((a, s) => a + s.formulas, 0);
   const flagged = book.reduce((a, s) => a + s.flagged, 0);
   $('fname').textContent = label;
-  $('counts').textContent =
+  // kept, but off the screen: it is worth being able to find out and not worth
+  // a line of the page by default
+  $('fname').title =
     `${n(book.length)} sheet${book.length === 1 ? '' : 's'} · ${n(formulas)} formula${formulas === 1 ? '' : 's'}` +
     (flagged ? ` · ${n(flagged)} flagged` : '');
   $('exBtn').hidden = example;
-  draw(); drawTabs(); readout(); $('scroll').scrollTo(0, 0);
+  draw(); drawSheets(); $('scroll').scrollTo(0, 0);
+  const open = pickOpening(sheet);
+  if (open){ select(open.r, open.c, false); showChain(sheet, open.r, open.c); }
 }
 
 function readBook(bytes){
@@ -1227,7 +1210,7 @@ $('grid').addEventListener('click', e => {
   if (!b) return;
   const r = +b.dataset.r, c = +b.dataset.c;
   select(r, c, false);
-  enterChain(sheet, r, c);
+  showChain(sheet, r, c);
 });
 $('grid').addEventListener('keydown', e => {
   const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -1235,6 +1218,7 @@ $('grid').addEventListener('keydown', e => {
   e.preventDefault();
   if (!sel){ const b = e.target.closest('.mark.f'); if (b) select(+b.dataset.r, +b.dataset.c, true); return; }
   step(D[0], D[1]);
+  if (sel) showChain(sheet, sel.r, sel.c);
 });
 
 // drop anywhere on the page
