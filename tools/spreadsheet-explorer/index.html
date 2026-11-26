@@ -240,9 +240,47 @@
         align-content: center;
       }
       .node {
+        position: relative;
         display: grid;
         justify-items: center;
         gap: 0.1rem;
+      }
+      /* The controls belonging to an opened box sit beside it rather than
+         inside it: the box is a <button>, and a button within a button is
+         invalid and behaves unpredictably. As siblings they stay real buttons,
+         so they keep their keyboard and screen-reader behaviour. */
+      .nodectl {
+        position: absolute;
+        top: -0.45rem;
+        right: -0.5rem;
+        z-index: 2;
+        display: flex;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        border-radius: 5px;
+      }
+      .nodectl button {
+        font: inherit;
+        font-size: 0.6rem;
+        line-height: 1;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        border-radius: 4px;
+        padding: 0.15rem 0.25rem;
+        cursor: pointer;
+      }
+      .nodectl button:hover:not(:disabled) {
+        color: var(--ink);
+        background: var(--tint);
+      }
+      .nodectl button:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      .nodectl button:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 1px;
       }
       /* a wire between distant columns passes over whatever sits between them,
          so a mark is opaque rather than letting the line show through it */
@@ -324,6 +362,13 @@
       .col .mark.f.open.sel {
         background: var(--paper);
         color: var(--r);
+      }
+      /* :focus rather than :focus-visible: focus here is given by a click as
+         well as by Tab, and the ring is what says the arrow keys act on this
+         box rather than scrolling the chain */
+      .col .mark.f.open:focus {
+        outline: 2px solid var(--r);
+        outline-offset: 2px;
       }
       .col .mark.f.open.bad.sel {
         color: var(--nr);
@@ -917,10 +962,12 @@ function nodeContent(k){
   if (!n.open || !cell || !cell.f){
     el.classList.remove('open');
     el.textContent = cell ? cell.addr : '';
+    el.parentElement.querySelector('.nodectl')?.remove();
     return;
   }
   el.classList.add('open');
   el.innerHTML = '';
+  addCtls(k, el.parentElement);
   const head = document.createElement('span');
   head.className = 'mhead';
   head.innerHTML = `<span class="maddr">${E(cell.addr)}</span>`
@@ -938,12 +985,79 @@ function nodeContent(k){
   el.append(head, body);
 }
 
+/* ---------- moving a cell up or down its column ----------
+   Where a cell sits within its column is only ever a drawing choice, so it is
+   yours to change: nudge cells until the links you care about stop crossing.
+   Only an opened box carries the arrows — a column of plain circles has
+   nothing you would be trying to read past. */
+function addCtls(k, node){
+  node.querySelector('.nodectl')?.remove();
+  const ctl = document.createElement('div');
+  ctl.className = 'nodectl';
+  for (const [glyph, dir, where, key] of [['\u2191', -1, 'up', '\u2191'], ['\u2193', 1, 'down', '\u2193']]){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = glyph;
+    // the tooltip is where the quicker way gets taught
+    b.title = `Move ${where}  (${key}, or ${dir < 0 ? 'Home' : 'End'} for all the way)`;
+    b.setAttribute('aria-label', 'Move ' + where);
+    b.addEventListener('click', ev => { ev.stopPropagation(); moveNode(k, dir); });
+    ctl.appendChild(b);
+  }
+  node.appendChild(ctl);
+  return ctl;
+}
+
+function moveNode(k, dir, allTheWay){
+  const el = els.get(k);
+  if (!el) return;
+  const node = el.closest('.node'), col = node.parentElement;
+  if (allTheWay){
+    if (dir < 0) col.insertBefore(node, col.firstElementChild);
+    else col.appendChild(node);
+  } else {
+    const swap = dir < 0 ? node.previousElementSibling : node.nextElementSibling;
+    if (!swap) return;
+    if (dir < 0) col.insertBefore(node, swap); else col.insertBefore(swap, node);
+  }
+  refreshCtls();
+  drawWires();          // the cell moved, so its links moved with it
+}
+
+/* Clicking an arrow once per place is slow. An opened box is a button, so it
+   already holds focus after you click it: the arrow keys then move it, held
+   down they repeat, and Home/End send it straight to an end of the column. */
+$('cols').addEventListener('keydown', e => {
+  const el = e.target.closest('.mark.f.open');
+  if (!el) return;
+  const move = { ArrowUp: [-1, false], ArrowDown: [1, false],
+                 Home: [-1, true], End: [1, true] }[e.key];
+  if (!move) return;
+  e.preventDefault();                  // these would otherwise scroll the chain
+  moveNode(el.dataset.k, move[0], move[1]);
+  el.focus();                          // the box was moved in the DOM; keep it current
+});
+
+// an arrow with nowhere to go says so, rather than doing nothing when pressed
+function refreshCtls(){
+  $('cols').querySelectorAll('.nodectl').forEach(ctl => {
+    const node = ctl.parentElement;
+    ctl.children[0].disabled = !node.previousElementSibling;
+    ctl.children[1].disabled = !node.nextElementSibling;
+  });
+}
+
 function toggleNode(k){
   const n = chain.nodes.get(k);
   if (!n || !n.cell || !n.cell.f) return;
   n.open = !n.open;
   nodeContent(k);
+  refreshCtls();
   drawWires();          // the box changed size, so every wire moved
+  // macOS doesn't give a button keyboard focus when you click it, so the arrow
+  // keys would land on the page and scroll. Opening a box focuses it outright.
+  // preventScroll because focusing would otherwise jump the chain around.
+  if (n.open) els.get(k)?.focus({ preventScroll: true });
 }
 
 function nodeEl(n, k, rootSi, isRoot){
@@ -1002,10 +1116,16 @@ function drawWires(){
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.setAttribute('width', w);
   svg.setAttribute('height', h);
+  // Measured against the plane's own box rather than with offsetLeft/offsetTop:
+  // those are relative to the nearest positioned ancestor, and .node is
+  // positioned so it can anchor the move arrows. Both rects are viewport-based,
+  // so the difference stays right however the chain is scrolled.
+  const base = plane.getBoundingClientRect();
   const at = k => {
     const el = els.get(k);
     if (!el) return null;
-    return { l: el.offsetLeft, r: el.offsetLeft + el.offsetWidth, y: el.offsetTop + el.offsetHeight / 2 };
+    const r = el.getBoundingClientRect();
+    return { l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2 };
   };
   let d = '';
   for (const [k, n] of chain.nodes){
@@ -1056,6 +1176,7 @@ function showChain(si, r, c){
   if (rootNode.cell && rootNode.cell.f) rootNode.open = true;
   $('plane').classList.add('settling');
   nodeContent(chain.rootK);     // before measuring, so the flight lands on the final box
+  refreshCtls();
   drawWires();
   centreOnRoot();               // and before measuring, so the flight lands where it stays
   const root = els.get(chain.rootK);
