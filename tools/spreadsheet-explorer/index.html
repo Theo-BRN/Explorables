@@ -394,6 +394,48 @@
         color: var(--ink);
         font-size: 0.95rem;
       }
+      /* a name, where one has been given: in the header of an open box, and
+         above the mark when it is shut */
+      .mname,
+      .nodename {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .nodename {
+        font-size: 0.62rem;
+        line-height: 1.2;
+        max-width: 8rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: center;
+      }
+      /* the address doubles as the way in to naming the cell */
+      .maddr {
+        cursor: text;
+        border-bottom: 1px solid transparent;
+      }
+      .maddr:hover {
+        color: var(--ink);
+        border-bottom-color: var(--rule);
+      }
+      .namer {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 3;
+        font: inherit;
+        font-size: 0.72rem;
+        color: var(--ink);
+        background: var(--paper);
+        border: 1px solid var(--r);
+        border-radius: 6px;
+        padding: 0.25rem 0.4rem;
+      }
+      .namer:focus {
+        outline: none;
+      }
       .mbody code {
         font-family: var(--mono);
         font-size: 0.82rem;
@@ -406,7 +448,7 @@
       /* :focus rather than :focus-visible: focus here is given by a click as
          well as by Tab, and the ring is what says the arrow keys act on this
          box rather than scrolling the chain */
-      .col .mark.f.open:focus {
+      .col .mark.open:focus {
         outline: 2px solid var(--r);
         outline-offset: 2px;
       }
@@ -995,34 +1037,122 @@ function buildChain(si, r, c){
    drawn as their own circles alongside. */
 const MATHS = { sub: true, frac: true, cases: true, sigma: false, mul: 'cdot', alias: {} };
 
+/* ---------- names ----------
+   A name belongs to a cell, and a cell shows up twice: as its own node, and as
+   a reference inside the formula of every node that rests on it. So naming one
+   has to reach both — that is the whole value of it here, and the reason this
+   is more than the same feature on the paste-a-formula page.
+
+   Keyed the way nodes are keyed. L() looks a reference up by how the formula
+   spells it, which is bare (J13) on its own sheet and qualified (Model!J40)
+   anywhere else, so both spellings are offered. */
+const aliases = new Map();
+
+function aliasMapFor(si){
+  const out = {};
+  for (const [key, name] of aliases){
+    const [sheetI, rc] = key.split('!');
+    const [r, c] = rc.split(',').map(Number);
+    const a1 = colName(c) + (r + 1);
+    out[book[+sheetI].name + '!' + a1] = name;
+    if (+sheetI === si) out[a1] = name;
+  }
+  return out;
+}
+
 function nodeContent(k){
   const n = chain.nodes.get(k), el = els.get(k);
   if (!el) return;
   const cell = n.cell;
-  if (!n.open || !cell || !cell.f){
+  const name = aliases.get(k);
+  if (!n.open || !cell){
     el.classList.remove('open');
     el.textContent = cell ? cell.addr : '';
     el.parentElement.querySelector('.nodectl')?.remove();
+    syncName(k);
     return;
   }
   el.classList.add('open');
   el.innerHTML = '';
   addCtls(k, el.parentElement);
+  syncName(k);
   const head = document.createElement('span');
   head.className = 'mhead';
-  head.innerHTML = `<span class="maddr">${E(cell.addr)}</span>`
+  head.innerHTML = (name ? `<span class="mname">${E(name)}</span>` : '')
+    + `<span class="maddr" title="Click to name this cell  (F2)">${E(cell.addr)}</span>`
     + (cell.text === '' ? '' : `<span class="mval">${E(cell.text)}</span>`);
+  el.appendChild(head);
+  // an input cell has nothing to show but what it is and what it holds; only a
+  // formula gets a body
+  if (!cell.f) return;
   const body = document.createElement('span');
   body.className = 'mbody';
   // KaTeX if it loaded, the formula as typed if it didn't: a second maths
   // renderer is not worth keeping in step for a CDN outage
   const plain = () => { body.innerHTML = `<code>=${E(cell.f)}</code>`; };
   try {
-    const tex = L(parse(tokenize(cell.f)), MATHS);
+    const tex = L(parse(tokenize(cell.f)), { ...MATHS, alias: aliasMapFor(n.si) });
     if (window.katex) katex.render(tex, body, { throwOnError: false, strict: false });
     else plain();
   } catch { plain(); }
-  el.append(head, body);
+  el.appendChild(body);
+}
+
+// the name above a shut mark; an open box carries it in its own header instead
+function syncName(k){
+  const el = els.get(k);
+  if (!el) return;
+  const node = el.parentElement, name = aliases.get(k);
+  node.querySelector('.nodename')?.remove();
+  if (!name || el.classList.contains('open')) return;
+  const lab = document.createElement('span');
+  lab.className = 'nodename';
+  lab.textContent = name;
+  node.insertBefore(lab, el);
+}
+
+/* Naming happens in place, over the head of the box. Appended to the node
+   rather than into the box, because the box is a control and an input inside
+   one is invalid. */
+function startNaming(k){
+  const el = els.get(k);
+  if (!el || !chain.nodes.get(k)?.cell) return;
+  const node = el.parentElement;
+  node.querySelector('.namer')?.remove();
+  const box = document.createElement('input');
+  box.className = 'namer';
+  box.type = 'text';
+  box.value = aliases.get(k) || '';
+  box.placeholder = chain.nodes.get(k).cell.addr;
+  box.setAttribute('aria-label', 'Name for ' + chain.nodes.get(k).cell.addr);
+  node.appendChild(box);
+  box.focus();
+  box.select();
+  let done = false;
+  const finish = keep => {
+    if (done) return;
+    done = true;
+    const v = box.value.trim();
+    box.remove();
+    if (keep){
+      if (v) aliases.set(k, v); else aliases.delete(k);
+      renameAll();
+    }
+    els.get(k)?.focus({ preventScroll: true });
+  };
+  box.addEventListener('keydown', ev => {
+    ev.stopPropagation();                // the chain's own keys are not wanted here
+    if (ev.key === 'Enter'){ ev.preventDefault(); finish(true); }
+    else if (ev.key === 'Escape'){ ev.preventDefault(); finish(false); }
+  });
+  box.addEventListener('blur', () => finish(true));
+}
+
+// one name can appear in many formulas, so every box is redrawn, not just one
+function renameAll(){
+  for (const k of chain.nodes.keys()) nodeContent(k);
+  refreshCtls();
+  drawWires();
 }
 
 /* ---------- moving a cell up or down its column ----------
@@ -1086,9 +1216,10 @@ function moveNode(k, dir, allTheWay){
    already holds focus after you click it: the arrow keys then move it, held
    down they repeat, and Home/End send it straight to an end of the column. */
 $('cols').addEventListener('keydown', e => {
-  const el = e.target.closest('.mark.f.open');
+  const el = e.target.closest('.mark.open');
   if (!el) return;
   if (e.key === 'Escape'){ e.preventDefault(); toggleNode(el.dataset.k); return; }
+  if (e.key === 'F2'){ e.preventDefault(); startNaming(el.dataset.k); return; }
   const move = { ArrowUp: [-1, false], ArrowDown: [1, false],
                  Home: [-1, true], End: [1, true] }[e.key];
   if (!move) return;
@@ -1107,7 +1238,7 @@ function refreshCtls(){
 
 function toggleNode(k){
   const n = chain.nodes.get(k);
-  if (!n || !n.cell || !n.cell.f) return;
+  if (!n || !n.cell) return;
   n.open = !n.open;
   nodeContent(k);
   refreshCtls();
@@ -1131,7 +1262,9 @@ function nodeEl(n, k, rootSi, isRoot){
   const cell = n.cell;
   const formula = cell && cell.kind === 'f';
   const el = document.createElement(formula ? 'button' : 'div');
+  // an input cell opens too, so that it can be named like any other node
   if (formula) el.type = 'button';
+  else { el.tabIndex = 0; el.setAttribute('role', 'button'); }
   el.className = 'mark ' + (cell ? cell.kind : 'v') + (cell && cell.flag ? ' bad' : '');
   el.textContent = cell ? cell.addr : '';
   el.dataset.k = k;
@@ -1144,6 +1277,7 @@ function nodeEl(n, k, rootSi, isRoot){
     wrap.appendChild(v);
   }
   els.set(k, el);
+  syncName(k);
   return wrap;
 }
 
@@ -1326,6 +1460,8 @@ $('cols').addEventListener('click', e => {
   if (!el || !chain) return;
   const n = chain.nodes.get(el.dataset.k);
   if (!n) return;
+  // the address in the header is the way in to naming the cell
+  if (e.target.closest('.maddr')){ startNaming(el.dataset.k); return; }
   els.forEach(x => x.classList.remove('sel'));
   el.classList.add('sel');
   // a shut circle opens; an open box just becomes the current one, so that
@@ -1362,6 +1498,7 @@ const fail = msg => { $('fail').textContent = msg; $('fail').hidden = false; };
 
 function show(label, example){
   clearChain();
+  aliases.clear();
   sheetIndex.clear();
   book.forEach((s, i) => sheetIndex.set(s.name, i));
   sheet = book.findIndex(s => s.formulas > 0);
