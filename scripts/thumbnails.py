@@ -29,8 +29,14 @@ ADDING A PAGE
        styles below colour it the same way the page does.
     3. Add a LABELS entry (it becomes the SVG's aria-label) and a TILES entry.
     4. Re-run, then check the tile against the real page side by side.
+
+COMING SOON TILES
+    The last section holds pages that do not exist yet, so their thumbnails are
+    the *planned* default figure instead of a miniature of a live one - the one
+    place where the tile leads the page rather than following it. Regenerate each
+    from the page's own frame and defaults when it lands.
 """
-import math
+import math, random
 
 # Every pharmacology page plots into a 400x280 viewBox, so the thumbnails are
 # that same figure at exactly half scale: each page's own G, curves, guides and
@@ -236,6 +242,222 @@ T10 = "\n          ".join(
      else f'<rect class="cv" x="{40+ci*40-7}" y="{38+ri*32-7}" width="14" height="14" rx="1" />')
     for ri, pat in enumerate(GRID10) for ci, ch in enumerate(pat))
 
+# ---- 11. Swiss Cheese Model -- COMING SOON, so there is no page to miniaturise
+#         and this is the planned default figure rather than a half-scale copy of
+#         a live one. Four defence layers in oblique projection, each with holes
+#         of its own, and three threats arriving from the left. Two are absorbed;
+#         one finds a line of holes through every layer, which is the whole model.
+SL_X = [26.0, 66.0, 106.0, 146.0]   # each layer's near edge, 40 apart
+SL_Y, SL_H = 110.0, 64.0            # near-bottom y, layer height
+SL_D = (26.0, -16.0)                # the depth axis: one layer deep, projected
+SL_U = 40.0                         # that same depth in the layer's own units.
+                                    # Less than its height, so a round hole reads
+                                    # as a hole instead of collapsing to a slit.
+SL_R = 6.5                          # hole radius, in those same units
+
+def sl_layer(x):
+    """One layer: a square sheared along the projected depth axis."""
+    dx, dy = SL_D
+    return (f'<path class="sl" d="M {x:.1f} {SL_Y:.1f} L {x+dx:.1f} {SL_Y+dy:.1f}'
+            f' L {x+dx:.1f} {SL_Y+dy-SL_H:.1f} L {x:.1f} {SL_Y-SL_H:.1f} Z" />')
+
+def sl_hole(x, u, y):
+    """A round hole at depth u, drawn in that layer's own plane: the matrix is
+    the projection, so the circle comes out as the ellipse the shear implies."""
+    dx, dy = SL_D
+    return (f'<circle class="ho" r="{SL_R}" transform="matrix('
+            f'{dx/SL_U:.3f} {dy/SL_U:.3f} 0 -1 {x+dx*u:.1f} {y:.1f})" />')
+
+# Each threat is (depth u, height y, the layer that stops it or None), and needs
+# a hole at its own (u, y) in every layer it gets past.
+SL_THR = [(0.30, 54.0, 2), (0.50, 72.0, None), (0.70, 87.0, 1)]
+# Holes no threat uses, so a layer reads as cheese rather than as a maze.
+SL_SPARE = [(1, 0.22, 92.0), (2, 0.72, 52.0), (3, 0.28, 88.0)]
+
+SL_HOLES = SL_SPARE + [(i, u, y) for u, y, stop in SL_THR
+                       for i in range(len(SL_X) if stop is None else stop)]
+SL_PATHS = ""
+for u, y, stop in SL_THR:
+    end = 192.0 if stop is None else SL_X[stop] + SL_D[0]*u
+    SL_PATHS += (f'<path class="thr{" on" if stop is None else ""}" '
+                 f'd="M 8.0 {y:.1f} L {end-6 if stop is None else end:.1f} {y:.1f}" />')
+    if stop is None:                                 # only the one that gets
+        SL_PATHS += (f'<path class="thrhead" '       # through is given a head
+                     f'd="M {end:.1f} {y:.1f} l -6 -3.5 v 7 z" />')
+    else:                                            # the others stop dead in
+        SL_PATHS += (f'<circle class="thrstop" '     # the layer that takes them
+                     f'cx="{end:.1f}" cy="{y:.1f}" r="2.1" />')
+
+T11 = ("".join(sl_layer(x) for x in SL_X)
+       + "".join(sl_hole(SL_X[i], u, y) for i, u, y in SL_HOLES)
+       + SL_PATHS)
+
+# ---- 12. Ventilation -- COMING SOON, so this is the planned default figure and
+#         not a miniature of a live one. One room drawn twice: a plan on the left,
+#         a section on the right, bottom-aligned so they read as two views rather
+#         than two rooms. The door swing says which is which, as does the ground
+#         hatch. Air enters high on one side and leaves high on the other, so it
+#         short-circuits across the room and the occupied zone is left turning
+#         over on itself - the failure mode, not the brochure.
+def vn_wall(x0, y0, x1, y1, cls="wl"):
+    return f'<path class="{cls}" d="M {x0:.1f} {y0:.1f} L {x1:.1f} {y1:.1f}" />'
+
+def vn_head(x, y, ux, uy, cls, L=5.0, W=3.0):
+    """A small triangle with its apex at (x, y), pointing along (ux, uy)."""
+    px, py = -uy, ux
+    bx, by = x - ux*L, y - uy*L
+    return (f'<path class="{cls}" d="M {x:.1f} {y:.1f} L {bx+px*W:.1f} {by+py*W:.1f}'
+            f' L {bx-px*W:.1f} {by-py*W:.1f} Z" />')
+
+def vn_jet(d, x, y):
+    """A streamline, with its head just past where the line stops."""
+    return f'<path class="fl" d="{d}" />' + vn_head(x, y, 1, 0, "flhead")
+
+def vn_eddy(cx, cy, rx, ry, t0=40.0):
+    """Air going nowhere: an all-but-closed loop, head tangent at the gap."""
+    a = math.radians(t0)
+    return (f'<path class="ed" d="M {cx+rx*math.cos(a):.1f} {cy+ry*math.sin(a):.1f}'
+            f' A {rx:.1f} {ry:.1f} 0 1 1 {cx+rx:.1f} {cy:.1f}" />'
+            + vn_head(cx+rx, cy, 0, 1, "edhead", 4.4, 2.6))
+
+# Plan, left: walls at 14..88 by 32..108, with the openings facing each other
+# across the middle of the footprint. A plan has no "high in the room", so the
+# lesson here is the other one: the jet crosses the middle and the near and far
+# ends of the room are left out of it. The door swing says this is a plan.
+VN_PLAN = (vn_wall(14, 32, 88, 32) + vn_wall(14, 108, 62, 108)
+           + vn_wall(78, 108, 88, 108)
+           + vn_wall(14, 32, 14, 64) + vn_wall(14, 76, 14, 108)
+           + vn_wall(88, 32, 88, 64) + vn_wall(88, 76, 88, 108)
+           + '<path class="sw" d="M 62 108 A 16 16 0 0 1 78 92" />'
+           + vn_wall(78, 108, 78, 92)          # the leaf is a panel, the swing a
+                                               # thin line: that is what makes it
+                                               # read as a door and not an alcove
+
+           + vn_jet("M 8 66 C 34 66 42 71 60 70 C 76 69 82 67 88.5 66.3", 94, 66)
+           + vn_jet("M 8 74 C 34 74 44 80 62 78.5 C 78 77 84 75 88.5 74.3", 94, 74)
+           + vn_eddy(54, 46, 17, 8) + vn_eddy(42, 92, 17, 9))
+
+# Section, right: the same room seen from the side, floor at 108 to match the
+# plan's bottom wall. Both openings sit just under the ceiling.
+VN_SECT = (vn_wall(112, 58, 186, 58) + vn_wall(112, 108, 186, 108)
+           + vn_wall(112, 58, 112, 64) + vn_wall(112, 74, 112, 108)
+           + vn_wall(186, 58, 186, 64) + vn_wall(186, 74, 186, 108)
+           + "".join(vn_wall(x, 108, x-5, 113, "gnd") for x in range(116, 187, 10))
+           + vn_jet("M 106 66 C 132 66 140 72 158 71 C 172 70 180 67 186.5 66.3", 192, 66)
+           + vn_jet("M 106 72 C 132 72 142 78 160 77 C 174 76 182 73 186.5 72.3", 192, 72)
+           + vn_eddy(148, 95, 20, 9))
+
+T12 = VN_PLAN + VN_SECT
+
+# ---- 13. Far UVC -- COMING SOON, so again the planned default figure. The same
+#         room twice, as two lamps rather than two views: on the left a
+#         conventional upper-room fixture, whose beam is deliberately kept above
+#         head height, so the air people are actually breathing is untouched; on
+#         the right far-UVC from the ceiling, treating the occupied room itself.
+#         Intensity falls off in flat steps rather than a gradient, and the
+#         particles carry the result - crowded where the light never reaches.
+UV_CEIL, UV_FLOOR = 38.0, 110.0
+UV_RMS = [(12.0, 90.0), (110.0, 188.0)]      # the two rooms, left and right
+
+def uv_room(x0, x1):
+    return (vn_wall(x0, UV_CEIL, x1, UV_CEIL) + vn_wall(x0, UV_FLOOR, x1, UV_FLOOR)
+            + vn_wall(x0, UV_CEIL, x0, UV_FLOOR) + vn_wall(x1, UV_CEIL, x1, UV_FLOOR)
+            + "".join(vn_wall(x, UV_FLOOR, x-5, UV_FLOOR+5, "gnd")
+                      for x in range(int(x0)+4, int(x1)+1, 10)))
+
+def uv_band(pts, cls):
+    return f'<path class="{cls}" d="M ' + " L ".join(f"{x:.1f} {y:.1f}" for x, y in pts) + ' Z" />'
+
+def uv_person(px):
+    """Head and torso, standing on the floor. Scaled so the head clears the
+    upper-room beam on the left and sits inside the far-UVC cone on the right."""
+    return (f'<circle class="pr" cx="{px:.1f}" cy="70" r="4.5" />'
+            f'<rect class="pr" x="{px-5:.1f}" y="76" width="10" height="34" rx="5" />')
+
+def uv_dots(rng, n, x0, x1, keep, avoid):
+    """n particles in the room, only where keep(x, y) and clear of the figures."""
+    out = []
+    for _ in range(6000):
+        if len(out) >= n:
+            break
+        x, y = rng.uniform(x0+3, x1-3), rng.uniform(UV_CEIL+3, UV_FLOOR-3)
+        if not keep(x, y):
+            continue
+        if any(ax <= x <= bx and ay <= y <= by for ax, ay, bx, by in avoid):
+            continue
+        if any((x-qx)**2 + (y-qy)**2 < 17 for qx, qy in out):
+            continue
+        out.append((x, y))
+    return "".join(f'<circle class="pc" cx="{x:.1f}" cy="{y:.1f}" r="1.5" />' for x, y in out)
+
+rng = random.Random(7)
+
+# Left: an upper-room fixture on the side wall throwing a flat beam across the
+# top of the room. Its lower edge is the whole design - the beam stops above
+# people's heads, and everything below it is untreated.
+(LX0, LX1), LAMP = UV_RMS[0], (20.0, 48.0)
+lo = lambda x: 50.0 + (x - LAMP[0]) * (10.0 / (LX1 - LAMP[0]))   # beam lower edge
+hi = lambda x: 46.0 - (x - LAMP[0]) * (6.0 / (LX1 - LAMP[0]))    # beam upper edge
+XM = (LAMP[0] + LX1) / 2
+UV_L = (uv_room(LX0, LX1)
+        + uv_band([(LAMP[0], hi(LAMP[0])), (XM, hi(XM)), (XM, lo(XM)), (LAMP[0], lo(LAMP[0]))], "uv1")
+        + uv_band([(XM, hi(XM)), (LX1, hi(LX1)), (LX1, lo(LX1)), (XM, lo(XM))], "uv2")
+        + f'<path class="uvo" d="M {LAMP[0]:.1f} {hi(LAMP[0]):.1f} L {LX1:.1f} {hi(LX1):.1f}'
+          f' M {LAMP[0]:.1f} {lo(LAMP[0]):.1f} L {LX1:.1f} {lo(LX1):.1f}" />'
+        + f'<rect class="lamp" x="{LX0:.1f}" y="44.5" width="8" height="7" rx="1.5" />'
+        + uv_person(40) + uv_person(66)
+        + uv_dots(rng, 40, LX0, LX1, lambda x, y: y > lo(x) + 3 or y < hi(x) - 2,
+                  [(34, 64, 46, 110), (60, 64, 72, 110), (11, 42, 22, 54)])
+        + uv_dots(rng, 5, LX0, LX1, lambda x, y: hi(x) + 2 < y < lo(x) - 2,
+                  [(11, 42, 22, 54)]))
+
+# Right: far-UVC from the ceiling, a cone reaching the floor across the room's
+# whole width, so the only air it misses is up in the two top corners.
+(RX0, RX1) = UV_RMS[1]
+AX, AY = 149.0, 42.0                                   # the lamp's mouth
+el = lambda y: 143.0 + (RX0 + 2 - 143.0) * (y - AY) / (UV_FLOOR - AY)
+er = lambda y: 155.0 + (RX1 - 2 - 155.0) * (y - AY) / (UV_FLOOR - AY)
+YM = (AY + UV_FLOOR) / 2
+UV_R = (uv_room(RX0, RX1)
+        + uv_band([(el(AY), AY), (er(AY), AY), (er(YM), YM), (el(YM), YM)], "uv1")
+        + uv_band([(el(YM), YM), (er(YM), YM), (er(UV_FLOOR), UV_FLOOR), (el(UV_FLOOR), UV_FLOOR)], "uv2")
+        + f'<path class="uvo" d="M {el(AY):.1f} {AY:.1f} L {el(UV_FLOOR):.1f} {UV_FLOOR:.1f}'
+          f' M {er(AY):.1f} {AY:.1f} L {er(UV_FLOOR):.1f} {UV_FLOOR:.1f}" />'
+        + f'<rect class="lamp" x="{AX-7:.1f}" y="{UV_CEIL:.1f}" width="14" height="4.5" rx="1.5" />'
+        + uv_person(132) + uv_person(164)
+        + uv_dots(rng, 13, RX0, RX1, lambda x, y: not (el(y) <= x <= er(y)),
+                  [(126, 64, 138, 110), (158, 64, 170, 110), (140, 36, 158, 48)])
+        + uv_dots(rng, 9, RX0, RX1, lambda x, y: el(y) + 3 <= x <= er(y) - 3,
+                  [(126, 64, 138, 110), (158, 64, 170, 110), (140, 36, 158, 48)]))
+
+T13 = UV_L + UV_R
+
+# ---- 14. Theories of Change -- COMING SOON, so the planned default figure.
+#         The layout the note asks for, three plain columns: the context an
+#         intervention sits in on the left, the causal chain across the middle,
+#         and the tests that would show it working on the right. No connectors
+#         between the columns and no link marked as doubtful - the tile states
+#         the structure and leaves every judgement to the page. Three silhouettes
+#         rather than three colours do the separating: block, node, test.
+TC_YS = (34.0, 70.0, 106.0)
+TC_XS = (64.0, 100.0, 136.0)                  # the chain, left to right
+TC_R = 13.0                                   # the chain outweighs its flanks:
+                                              # it is the subject, they are the
+                                              # conditions and the checks on it
+
+T14 = (
+  # Context: blocks, stacked, the background the chain is asserted against.
+  "".join(f'<rect class="cx" x="12" y="{y-6.5:.1f}" width="20" height="13" rx="3" />'
+          for y in TC_YS)
+  # Chain: nodes joined by short arrows, the one thing on the tile in --r.
+  + "".join(f'<circle class="nd" cx="{x:.1f}" cy="70" r="{TC_R}" />' for x in TC_XS)
+  + "".join(f'<path class="lk" d="M {a+TC_R+2:.1f} 70 L {b-TC_R-4.5:.1f} 70" />'
+            + vn_head(b-TC_R, 70, 1, 0, "lkh", 4.5, 2.8)
+            for a, b in zip(TC_XS, TC_XS[1:]))
+  # Tests: diamonds, the flowchart's own mark for a thing that gets checked.
+  + "".join(f'<path class="ts" d="M 177 {y-9:.1f} L 186 {y:.1f}'
+            f' L 177 {y+9:.1f} L 168 {y:.1f} Z" />' for y in TC_YS))
+
 LABELS = {
  1:"Occupancy against agonist concentration, rising to Bmax",
  2:"Occupancy by one ligand against its own concentration, with a competitor present",
@@ -247,6 +469,10 @@ LABELS = {
  8:"A set of eight letters, an arrow, and three ordered slots",
  9:"A spreadsheet formula set as a fraction",
  10:"A grid of circles and squares: circles where a sheet's formulas are, squares where its values are",
+ 14:"Three columns: a stack of blocks standing for the context an intervention sits in, a causal chain of three nodes joined by arrows across the middle, and a stack of diamonds standing for the tests that would show whether it is working",
+ 13:"The same room with two kinds of ultraviolet lamp: on the left an upper-room fixture lighting only the air above head height, with airborne particles crowded in the breathing zone below it; on the right far-ultraviolet from the ceiling reaching the whole room, with far fewer particles left anywhere but the top corners",
+ 12:"One room drawn twice, as a floorplan and as a side-on section: air enters high on one side and leaves high on the other, crossing the top of the room, while the air below it turns over in a slow loop and never leaves",
+ 11:"Four layers of defence seen at an angle, each with holes in it; of three threats arriving from the left, two are stopped and one passes through a hole in every layer",
 }
 TILES = [
  ("pharmacology","Pharmacology","pharmacology/",[
@@ -256,33 +482,42 @@ TILES = [
    ("4","competition-binding/","Competition Binding",T4,4),
    ("5","affinity-efficacy/","Affinity and Efficacy",T5,5),
    ("6","dose-ratios/","Dose Ratios",T6,6),
-   ("7","schild-plot/","Schild Plot",T7,7)]),
- ("maths","Maths","maths/",[("","permutations-combinations/","Permutations and Combinations",T8,8)]),
+   ("7","schild-plot/","Schild Plot",T7,7)], False),
+ ("maths","Maths","maths/",[("","permutations-combinations/","Permutations and Combinations",T8,8)], False),
  ("tools","Tools","tools/",[
    ("","sheets-formula/","Spreadsheet Formula to Maths Formula",T9,9),
-   ("","spreadsheet-explorer/","Spreadsheet Explorer",T10,10)]),
+   ("","spreadsheet-explorer/","Spreadsheet Explorer",T10,10)], False),
+ ("coming-soon","Coming soon","",[
+   ("","","Swiss Cheese Model",T11,11),
+   ("","","Ventilation",T12,12),
+   ("","","Far UVC",T13,13),
+   ("","","Theories of Change",T14,14)], True),
 ]
 
-def tile(num, href, title, thumb, lab, prefix):
+def tile(num, href, title, thumb, lab, prefix, soon=False):
+    """A coming-soon tile is the same tile minus the link: a <span>, so it is
+    dimmed, out of the tab order, and makes neither promise an <a> makes."""
     n = f'<span class="n">{num}</span>' if num else ''
+    o, c = (('<span class="item soon">', 'span') if soon
+            else (f'<a class="item" href="{prefix}{href}">', 'a'))
     return f'''          <li>
-            <a class="item" href="{prefix}{href}">
+            {o}
               <span class="fig">
                 <svg class="th" viewBox="0 0 200 140" role="img" aria-label="{LABELS[lab]}">
           {thumb}
                 </svg>
               </span>
               <span class="cap">{n}<span class="t">{title}</span></span>
-            </a>
+            </{c}>
           </li>'''
 
 sections = "\n\n".join(
   f'''      <section id="{sid}">
         <h2>{head}</h2>
         <ul>
-{chr(10).join(tile(n,h,t,th,lab,prefix) for n,h,t,th,lab in items)}
+{chr(10).join(tile(n,h,t,th,lab,prefix,soon) for n,h,t,th,lab in items)}
         </ul>
-      </section>''' for sid, head, prefix, items in TILES)
+      </section>''' for sid, head, prefix, items, soon in TILES)
 
 CSS = '''      :root {
         --paper: #f5f7fa;
@@ -379,7 +614,7 @@ CSS = '''      :root {
         border-radius: 6px;
         transition: background 0.15s;
       }
-      .item:hover {
+      a.item:hover {
         background: var(--tint);
       }
       .item:focus-visible {
@@ -409,9 +644,20 @@ CSS = '''      :root {
         opacity: 0;
         transition: opacity 0.15s;
       }
-      .item:hover .t::after,
-      .item:focus-visible .t::after {
+      a.item:hover .t::after,
+      a.item:focus-visible .t::after {
         opacity: 1;
+      }
+
+      /* A coming-soon tile has nothing to click, so it must make neither of the
+         promises a live tile makes: no hover tint, no arrow. Scoping those to
+         a.item does it, and the ::after is suppressed outright rather than left
+         relying on a selector somewhere else. */
+      .soon {
+        opacity: 0.55;
+      }
+      .soon .t::after {
+        content: none;
       }
 
       /* The figure sits in a hairline frame, as the schematics do on the pages
@@ -423,8 +669,8 @@ CSS = '''      :root {
         overflow: hidden;
         transition: border-color 0.15s;
       }
-      .item:hover .fig,
-      .item:focus-visible .fig {
+      a.item:hover .fig,
+      a.item:focus-visible .fig {
         border-color: var(--muted);
       }
       @media (prefers-reduced-motion: reduce) {
@@ -638,6 +884,119 @@ CSS = '''      :root {
       .th .bar {
         stroke: var(--r);
         stroke-width: 2;
+      }
+
+      /* Swiss cheese: layers are flat fills with a hairline edge, holes are the
+         paper showing through, threats are the one thing on the tile in --nr. */
+      .th .sl {
+        fill: var(--tint);
+        stroke: var(--muted);
+        stroke-width: 0.9;
+      }
+      .th .ho {
+        fill: var(--paper);
+        stroke: var(--muted);
+        stroke-width: 0.8;
+        vector-effect: non-scaling-stroke;
+      }
+      .th .thr {
+        stroke: var(--nr);
+        stroke-width: 1.5;
+      }
+      .th .thr.on {
+        stroke-width: 2.2;
+      }
+      .th .thr:not(.on) {
+        opacity: 0.55;
+      }
+      .th .thrhead {
+        fill: var(--nr);
+        stroke: none;
+      }
+      /* Ventilation: hairline walls, air in --r, and the air that never leaves
+         in --nr - the same blue-works/red-fails split the cheese tile uses. */
+      .th .wl {
+        stroke: var(--muted);
+        stroke-width: 1.2;
+      }
+      .th .gnd,
+      .th .sw {
+        stroke: var(--muted);
+        stroke-width: 0.85;
+        opacity: 0.6;
+      }
+      .th .fl {
+        stroke: var(--r);
+        stroke-width: 1.5;
+      }
+      .th .flhead {
+        fill: var(--r);
+        stroke: none;
+      }
+      .th .ed {
+        stroke: var(--nr);
+        stroke-width: 1.3;
+        opacity: 0.75;
+      }
+      .th .edhead {
+        fill: var(--nr);
+        stroke: none;
+        opacity: 0.75;
+      }
+      /* Far UVC: the irradiated volume in two flat steps of --r, never a
+         gradient; the particles the lamp has not reached in --nr. */
+      .th .uv1 {
+        fill: var(--r);
+        opacity: 0.3;
+      }
+      .th .uv2 {
+        fill: var(--r);
+        opacity: 0.11;
+      }
+      .th .uvo {
+        stroke: var(--r);
+        stroke-width: 0.8;
+        opacity: 0.45;
+      }
+      .th .lamp {
+        fill: var(--muted);
+      }
+      .th .pr {
+        fill: var(--muted);
+      }
+      .th .pc {
+        fill: var(--nr);
+        opacity: 0.8;
+      }
+      /* Theories of change: context and tests are shapes, not colours - only
+         the chain itself is in --r, with the tests picked out in --resp. */
+      .th .cx {
+        fill: none;
+        stroke: var(--muted);
+        stroke-width: 1.4;
+      }
+      .th .nd {
+        fill: none;
+        stroke: var(--r);
+        stroke-width: 1.8;
+      }
+      .th .lk {
+        stroke: var(--r);
+        stroke-width: 1.4;
+      }
+      .th .lkh {
+        fill: var(--r);
+        stroke: none;
+      }
+      .th .ts {
+        fill: none;
+        stroke: var(--resp);
+        stroke-width: 1.5;
+      }
+      .th .thrstop {
+        fill: var(--nr);
+        stroke: none;
+        opacity: 0.55;
       }
 
       footer {
