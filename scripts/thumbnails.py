@@ -432,10 +432,11 @@ UV_R = (uv_room(RX0, RX1)
 
 T13 = UV_L + UV_R
 
-# ---- 14. Theories of Change -- COMING SOON, so the planned default figure.
-#         The layout the note asks for, three plain columns: the context an
-#         intervention sits in on the left, the causal chain across the middle,
-#         and the tests that would show it working on the right. No connectors
+# ---- 14. Event Probabilities -- COMING SOON, so the planned default figure.
+#         The layout the theories-of-change note asks for, three plain columns:
+#         the context an intervention sits in on the left, the causal chain
+#         across the middle, and the tests that would show it working on the
+#         right. No connectors
 #         between the columns and no link marked as doubtful - the tile states
 #         the structure and leaves every judgement to the page. Three silhouettes
 #         rather than three colours do the separating: block, node, test.
@@ -491,7 +492,7 @@ TILES = [
    ("","","Swiss Cheese Model",T11,11),
    ("","","Ventilation",T12,12),
    ("","","Far UVC",T13,13),
-   ("","","Theories of Change",T14,14)], True),
+   ("","","Event Probabilities",T14,14)], True),
 ]
 
 def tile(num, href, title, thumb, lab, prefix, soon=False):
