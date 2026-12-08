@@ -155,9 +155,26 @@
       /* A coming-soon tile has nothing to click, so it must make neither of the
          promises a live tile makes: no hover tint, no arrow. Scoping those to
          a.item does it, and the ::after is suppressed outright rather than left
-         relying on a selector somewhere else. */
+         relying on a selector somewhere else.
+
+         It is also smaller and greyed: the figures are sketches of pages that do
+         not exist, and desaturating them is what stops one being mistaken for a
+         page you can open. The smaller cell makes the whole section step back
+         from the three above it without needing a word of explanation. */
+      .soon-grid {
+        grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+        gap: 1.1rem 0.9rem;
+      }
       .soon {
-        opacity: 0.55;
+        opacity: 0.65;
+      }
+      .soon .fig {
+        filter: grayscale(1);
+      }
+      .soon .t {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--muted);
       }
       .soon .t::after {
         content: none;
@@ -473,6 +490,11 @@
       }
       /* Theories of change: context and tests are shapes, not colours - only
          the chain itself is in --r, with the tests picked out in --resp. */
+      .th .ph {
+        stroke: var(--muted);
+        stroke-width: 0.9;
+        opacity: 0.4;
+      }
       .th .cx {
         fill: none;
         stroke: var(--muted);
@@ -657,7 +679,7 @@
 
       <section id="coming-soon">
         <h2>Coming soon</h2>
-        <ul>
+        <ul class="soon-grid">
           <li>
             <span class="item soon">
               <span class="fig">
@@ -696,6 +718,102 @@
                 </svg>
               </span>
               <span class="cap"><span class="t">Event Probabilities</span></span>
+            </span>
+          </li>
+        </ul>
+      </section>
+
+      <section id="coming-later">
+        <h2>Coming Later</h2>
+        <ul class="soon-grid">
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">Covid gone differently</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">PPE vs Airborne Viruses</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">DNA synthesis screening</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">Structure prediction is hard</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">Clinical Metagenomic Sequencing</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">Mirror Life</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">Unilateralist's Curse</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">Existential Risk Calculations</span></span>
+            </span>
+          </li>
+          <li>
+            <span class="item soon">
+              <span class="fig">
+                <svg class="th" viewBox="0 0 200 140" role="img" aria-label="A placeholder: diagonal hatching, standing in for a figure not drawn yet">
+          <path class="ph" d="M -144 140 L -4 0" /><path class="ph" d="M -128 140 L 12 0" /><path class="ph" d="M -112 140 L 28 0" /><path class="ph" d="M -96 140 L 44 0" /><path class="ph" d="M -80 140 L 60 0" /><path class="ph" d="M -64 140 L 76 0" /><path class="ph" d="M -48 140 L 92 0" /><path class="ph" d="M -32 140 L 108 0" /><path class="ph" d="M -16 140 L 124 0" /><path class="ph" d="M 0 140 L 140 0" /><path class="ph" d="M 16 140 L 156 0" /><path class="ph" d="M 32 140 L 172 0" /><path class="ph" d="M 48 140 L 188 0" /><path class="ph" d="M 64 140 L 204 0" /><path class="ph" d="M 80 140 L 220 0" /><path class="ph" d="M 96 140 L 236 0" /><path class="ph" d="M 112 140 L 252 0" /><path class="ph" d="M 128 140 L 268 0" /><path class="ph" d="M 144 140 L 284 0" /><path class="ph" d="M 160 140 L 300 0" /><path class="ph" d="M 176 140 L 316 0" /><path class="ph" d="M 192 140 L 332 0" />
+                </svg>
+              </span>
+              <span class="cap"><span class="t">Threat Models</span></span>
             </span>
           </li>
         </ul>

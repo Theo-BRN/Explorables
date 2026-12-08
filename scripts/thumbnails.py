@@ -459,7 +459,15 @@ T14 = (
   + "".join(f'<path class="ts" d="M 177 {y-9:.1f} L 186 {y:.1f}'
             f' L 177 {y+9:.1f} L 168 {y:.1f} Z" />' for y in TC_YS))
 
+# ---- 0. The placeholder, for an idea with no sketch yet. Deliberately not a
+#        drawing of anything: diagonal hatching across the whole frame, so an
+#        empty tile reads as "nothing here yet" rather than as a figure that
+#        failed to load. Every Coming Later tile uses this one.
+T0 = "".join(f'<path class="ph" d="M {x} 140 L {x+140} 0" />'
+             for x in range(-144, 201, 16))
+
 LABELS = {
+ 0:"A placeholder: diagonal hatching, standing in for a figure not drawn yet",
  1:"Occupancy against agonist concentration, rising to Bmax",
  2:"Occupancy by one ligand against its own concentration, with a competitor present",
  3:"Total, non-specific and specific binding against labelled ligand concentration",
@@ -495,6 +503,20 @@ TILES = [
    ("","","Event Probabilities",T14,14)], True),
 ]
 
+# Ideas with no sketch yet. Titles only - each becomes an ordinary coming-soon
+# tile carrying the placeholder, so there is one tile treatment on the page
+# rather than two. When one earns a real thumbnail it moves up into the Coming
+# Soon entry above and comes out of this list. An empty list emits an empty
+# section, so clear the entry below as well if it ever empties.
+IDEAS_HEAD = "Coming Later"
+IDEAS = ["Covid gone differently", "PPE vs Airborne Viruses",
+         "DNA synthesis screening", "Structure prediction is hard",
+         "Clinical Metagenomic Sequencing", "Mirror Life",
+         "Unilateralist's Curse", "Existential Risk Calculations",
+         "Threat Models"]
+TILES.append((("coming-later"), IDEAS_HEAD, "",
+              [("", "", t, T0, 0) for t in IDEAS], True))
+
 def tile(num, href, title, thumb, lab, prefix, soon=False):
     """A coming-soon tile is the same tile minus the link: a <span>, so it is
     dimmed, out of the tab order, and makes neither promise an <a> makes."""
@@ -515,7 +537,7 @@ def tile(num, href, title, thumb, lab, prefix, soon=False):
 sections = "\n\n".join(
   f'''      <section id="{sid}">
         <h2>{head}</h2>
-        <ul>
+        <ul{' class="soon-grid"' if soon else ''}>
 {chr(10).join(tile(n,h,t,th,lab,prefix,soon) for n,h,t,th,lab in items)}
         </ul>
       </section>''' for sid, head, prefix, items, soon in TILES)
@@ -653,9 +675,26 @@ CSS = '''      :root {
       /* A coming-soon tile has nothing to click, so it must make neither of the
          promises a live tile makes: no hover tint, no arrow. Scoping those to
          a.item does it, and the ::after is suppressed outright rather than left
-         relying on a selector somewhere else. */
+         relying on a selector somewhere else.
+
+         It is also smaller and greyed: the figures are sketches of pages that do
+         not exist, and desaturating them is what stops one being mistaken for a
+         page you can open. The smaller cell makes the whole section step back
+         from the three above it without needing a word of explanation. */
+      .soon-grid {
+        grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+        gap: 1.1rem 0.9rem;
+      }
       .soon {
-        opacity: 0.55;
+        opacity: 0.65;
+      }
+      .soon .fig {
+        filter: grayscale(1);
+      }
+      .soon .t {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--muted);
       }
       .soon .t::after {
         content: none;
@@ -971,6 +1010,11 @@ CSS = '''      :root {
       }
       /* Theories of change: context and tests are shapes, not colours - only
          the chain itself is in --r, with the tests picked out in --resp. */
+      .th .ph {
+        stroke: var(--muted);
+        stroke-width: 0.9;
+        opacity: 0.4;
+      }
       .th .cx {
         fill: none;
         stroke: var(--muted);
