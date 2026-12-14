@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Respirator Stockpiles</title>
+    <meta name="description" content="Four kinds of respiratory protection: how much of the air each keeps out, what it costs, and how a fixed budget splits between them." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Explorables" />
+    <meta property="og:title" content="Respirator Stockpiles" />
+    <meta property="og:description" content="Four kinds of respiratory protection: how much of the air each keeps out, what it costs, and how a fixed budget splits between them." />
+    <meta property="og:url" content="https://theo-brn.github.io/Explorables/drafts/respirator-stockpiles/" />
+    <meta name="twitter:card" content="summary" />
+    <script src="../../assets/theme.js"></script>
+    <script src="../../assets/github.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* Left: one fixed budget split across four kinds. The bar is the control and
+         the list below it is the bar's legend, so there is a single element here
+         rather than a control plus a table. Right: held empty. */
+      :root {
+        --paper: #f5f7fa;
+        --ink: #1d2733;
+        --muted: #5b6878;
+        --r: #2f6fb3;
+        --nr: #b0422e;
+        --resp: #a85a00;
+        --rule: #d5dce5;
+        --tint: #dde8f5;
+        --serif: "Source Serif 4", Georgia, serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --paper: #141a21;
+          --ink: #e3e8ee;
+          --muted: #93a0b0;
+          --r: #7fb1ea;
+          --nr: #ec8a74;
+          --resp: #f0a54f;
+          --rule: #2c3643;
+          --tint: #1f3149;
+          color-scheme: dark;
+        }
+      }
+      :root[data-theme="dark"] {
+        --paper: #141a21;
+        --ink: #e3e8ee;
+        --muted: #93a0b0;
+        --r: #7fb1ea;
+        --nr: #ec8a74;
+        --resp: #f0a54f;
+        --rule: #2c3643;
+        --tint: #1f3149;
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 1.0625rem/1.65 var(--serif);
+      }
+      main {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding-block: 2.5rem;
+        padding-inline: 1.25rem;
+      }
+      h1 {
+        font-weight: 600;
+        font-size: 2.1rem;
+        line-height: 1.15;
+        margin: 0;
+      }
+      .grid {
+        display: grid;
+        gap: 2rem 3rem;
+        margin-top: 1.75rem;
+        align-items: start;
+      }
+      @media (min-width: 58rem) {
+        .grid {
+          grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        }
+      }
+      .left,
+      .right {
+        min-width: 0;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      /* ---- the allocation bar ---- */
+      /* Every kind keeps a fixed stub of width, so a kind at zero is still a visible
+         tab and two handles can never sit on top of each other. */
+      .alloc {
+        --stub: 18px;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .track {
+        position: relative;
+      }
+      .bar {
+        display: flex;
+        height: 2.75rem;
+        background: var(--rule);
+      }
+      .seg {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: var(--k);
+      }
+      /* the same mark as the legend row, knocked out of the segment's own colour */
+      .seg .mark {
+        width: 1.6rem;
+        flex: none;
+        pointer-events: none;
+      }
+      .seg .mark path {
+        fill: none;
+        stroke: var(--paper);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .seg.narrow .mark {
+        display: none;
+      }
+      .seg.zero {
+        background-image: repeating-linear-gradient(
+          135deg,
+          var(--paper) 0 2px,
+          transparent 2px 5px
+        );
+        opacity: 0.6;
+      }
+      .seg.hi {
+        box-shadow: inset 0 0 0 2px var(--paper);
+      }
+      .handle {
+        position: absolute;
+        top: -0.3rem;
+        bottom: -0.3rem;
+        width: 18px;
+        margin-left: -9px;
+        cursor: col-resize;
+        touch-action: none;
+        outline: none;
+      }
+      .handle::before {
+        /* the seam, so the join reads even when both sides are dark */
+        content: "";
+        position: absolute;
+        top: 0.3rem;
+        bottom: 0.3rem;
+        left: 8px;
+        width: 2px;
+        background: var(--paper);
+      }
+      .handle .grip {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 9px;
+        height: 1.5rem;
+        box-sizing: border-box;
+        transform: translate(-50%, -50%);
+        background: var(--paper);
+        border: 1px solid var(--muted);
+      }
+      .handle:hover .grip,
+      .handle.active .grip {
+        border-color: var(--ink);
+      }
+      .handle:focus-visible .grip {
+        outline: 2px solid var(--r);
+        outline-offset: 2px;
+      }
+
+      /* ---- the legend, which is also the list of kinds ---- */
+      .kinds {
+        list-style: none;
+        margin: 0.4rem 0 0;
+        padding: 0;
+      }
+      .kinds li {
+        border-bottom: 1px solid var(--rule);
+      }
+      /* only the summary is clickable, so only the summary takes the wash */
+      .kinds summary.hi {
+        background: var(--tint);
+      }
+      /* the legend row is the summary, so the thing that looks clickable is */
+      .kinds summary {
+        display: grid;
+        grid-template-columns: 2.2rem 2.1rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0 0.7rem;
+        padding: 0.6rem 0;
+        cursor: pointer;
+        list-style: none;
+      }
+      .kinds summary::-webkit-details-marker {
+        display: none;
+      }
+      .kinds summary:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: -2px;
+      }
+      /* ---- the detail a row opens to ---- */
+      .panel {
+        display: grid;
+        gap: 1rem;
+        padding: 0.3rem 0 1.1rem;
+      }
+      .pg {
+        font: 600 0.7rem var(--serif);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 0.35rem;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: 0.2rem 0.9rem;
+        font-size: 0.875rem;
+      }
+      .kv .k {
+        color: var(--muted);
+      }
+      .kv .v {
+        font-variant-numeric: tabular-nums;
+      }
+      .kv .v em {
+        font-style: normal;
+        color: var(--muted);
+      }
+      .part {
+        padding: 0.35rem 0;
+        border-top: 1px solid var(--rule);
+        font-size: 0.875rem;
+      }
+      .part:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .part .pd,
+      .shortest {
+        display: block;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .shortest {
+        margin-top: 0.5rem;
+      }
+
+      /* ---- references, and the citation they open ---- */
+      .ref {
+        font: inherit;
+        font-size: 0.7em;
+        vertical-align: super;
+        line-height: 1;
+        color: var(--r);
+        background: none;
+        border: 0;
+        padding: 0 0.15em;
+        cursor: pointer;
+        font-variant-numeric: tabular-nums;
+      }
+      .ref:hover {
+        color: var(--ink);
+      }
+      .ref:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 1px;
+      }
+      /* a tray at the foot of the window, so a citation never covers the number it
+         belongs to. Light dismiss and Escape come from the popover itself. */
+      .src:popover-open {
+        display: block;
+      }
+      .src {
+        position: fixed;
+        inset: auto 0 0 0;
+        width: 100%;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: 1rem 1.25rem;
+        background: var(--paper);
+        color: var(--ink);
+        border: 0;
+        border-top: 1px solid var(--rule);
+        font: 0.9375rem/1.5 var(--serif);
+      }
+      .src > div {
+        max-width: 44rem;
+        margin: 0 auto;
+      }
+      .src a {
+        color: var(--r);
+      }
+      .src .by {
+        display: block;
+        color: var(--muted);
+        font-size: 0.8125rem;
+      }
+      .ico,
+      .eff {
+        color: var(--k);
+      }
+      .ico path {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .eff path,
+      .eff circle {
+        stroke: none;
+      }
+      .nm {
+        font-size: 0.95rem;
+      }
+      .sub {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .amt {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .amt b {
+        font-weight: 600;
+        font-size: 1.05rem;
+      }
+      .amt span {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--muted);
+      }
+      .kinds li.zero .amt b {
+        font-weight: 400;
+        color: var(--muted);
+      }
+
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 0.5rem 1rem;
+        margin-top: 0.9rem;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .foot b {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0;
+      }
+      .foot button {
+        font: inherit;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        border-bottom: 1px solid var(--rule);
+      }
+      .foot button:hover {
+        color: var(--ink);
+      }
+      .foot button:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+      }
+      /* the split is either one of the presets or a drag of your own; say which */
+      .foot button.on {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+        cursor: default;
+      }
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.1rem;
+      }
+
+      /* scaffolding, to be replaced */
+      .ph {
+        display: grid;
+        place-items: center;
+        min-height: 20rem;
+        border: 1px dashed var(--rule);
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      /* the Sources block only -- a row's own disclosure must not inherit any of this */
+      main > details {
+        margin-top: 2.5rem;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--rule);
+      }
+      main > details > summary {
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      main > details > summary:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+      }
+      details p {
+        max-width: 44rem;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      details a {
+        color: var(--r);
+      }
+      .srcs {
+        list-style: none;
+        margin: 1.25rem 0 0;
+        padding: 0;
+        max-width: 44rem;
+        color: var(--muted);
+        font-size: 0.9375rem;
+      }
+      .srcs li {
+        padding: 0.4rem 0;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .backs {
+        display: grid;
+        justify-items: start;
+        gap: 0.25rem;
+        margin-bottom: 0.9rem;
+      }
+      .back {
+        display: inline-flex;
+        gap: 0.4em;
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        text-decoration: none;
+      }
+      .back:hover {
+        color: var(--ink);
+      }
+      .back:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+        border-radius: 2px;
+      }
+      .back span {
+        transition: transform 0.15s;
+      }
+      .back:hover span {
+        transform: translateX(-3px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .back span {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="backs">
+        <a class="back" href="../../"><span aria-hidden="true">←</span> Explorables</a>
+      </div>
+      <h1>Respirator Stockpiles</h1>
+      <div class="grid">
+        <div class="left">
+          <div class="alloc" id="alloc">
+            <div class="track"><div class="bar"></div></div>
+            <ul class="kinds"></ul>
+            <div class="foot">
+              <span>Budget <b class="total"></b></span>
+              <div class="presets"></div>
+            </div>
+          </div>
+        </div>
+        <div class="right">
+          <div class="ph">What it affords</div>
+        </div>
+      </div>
+
+      <details>
+        <summary>Sources</summary>
+        <ul class="srcs">
+          <li>
+            Fit factors and costs:
+            <a href="https://defensesindepth.bio/the-four-pillars-a-hypothesis-for-countering-catastrophic-biological-risk/">The Four Pillars</a>, Defenses in Depth.
+          </li>
+          <li>
+            Assigned protection factors:
+            <a href="https://www.osha.gov/sites/default/files/publications/3352-APF-RESPIRATORS.pdf">OSHA 1910.134</a>.
+          </li>
+          <li>
+            Shelf life by component, and the facepiece-versus-filter split:
+            <a href="https://stacks.cdc.gov/view/cdc/124822/cdc_124822_DS1.pdf">Elastomeric Half Mask Respirators</a>, CDC, and
+            <a href="https://www.cdc.gov/niosh/bulletin/2025/stockpile-shelf-life.html">Understanding Respirator Shelf Life</a>, NIOSH.
+          </li>
+          <li>
+            Powered-respirator cartridge and battery life:
+            <a href="https://maxair-systems.com/wp-content/uploads/2025/07/TB-Shelf-Life-0412040-Rev-D.pdf">MAXAIR Systems shelf-life bulletin</a> &mdash; a manufacturer's estimate, not research.
+          </li>
+          <li>
+            Stockpile holdings and the gaps in them:
+            <a href="https://sofyalebedeva.substack.com/p/a-review-of-norways-ppe-stockpile">A review of Norway's PPE stockpile</a>, Sofya Lebedeva.
+          </li>
+        </ul>
+      </details>
+    </main>
+
+    <script>
+      // Every figure a row states is cited, and `src` keys name the source. The
+      // numbering follows this object, so a reference keeps the same number wherever
+      // it appears.
+      const SOURCES = {
+        fp: {
+          nm: "The Four Pillars",
+          by: "Defenses in Depth \u2014 fit factors and unit costs for all four kinds",
+          url: "https://defensesindepth.bio/the-four-pillars-a-hypothesis-for-countering-catastrophic-biological-risk/",
+        },
+        osha: {
+          nm: "Assigned Protection Factors for the Revised Respiratory Protection Standard",
+          by: "OSHA 1910.134 \u2014 the factors regulation assigns, which are not the measured fit factors",
+          url: "https://www.osha.gov/sites/default/files/publications/3352-APF-RESPIRATORS.pdf",
+        },
+        cdc: {
+          nm: "Elastomeric Half Mask Respirators",
+          by: "CDC \u2014 shelf life by component, and roughly six months of filter use",
+          url: "https://stacks.cdc.gov/view/cdc/124822/cdc_124822_DS1.pdf",
+        },
+        niosh: {
+          nm: "Understanding Respirator Shelf Life",
+          by: "NIOSH \u2014 labelled shelf life against what stockpiled respirators actually test at",
+          url: "https://www.cdc.gov/niosh/bulletin/2025/stockpile-shelf-life.html",
+        },
+        maxair: {
+          nm: "Shelf-life technical bulletin",
+          by: "MAXAIR Systems \u2014 a manufacturer's estimate, not research",
+          url: "https://maxair-systems.com/wp-content/uploads/2025/07/TB-Shelf-Life-0412040-Rev-D.pdf",
+        },
+      };
+      const SRC_KEYS = Object.keys(SOURCES);
+
+      // `fit` is the measured fit factor: one part in `fit` of the surrounding air is
+      // breathed in, so the share of a worker-day protected is 1 - 1/fit. `apf` is what
+      // OSHA assigns instead, which is a different and much lower number -- the row
+      // states both rather than picking one.
+      // `parts` is back, because shelf life is published per component and a stockpile
+      // dies with its shortest-lived part. A kit price is the sum of its parts.
+      // `use` is worker-days that kit covers before it needs buying again -- held here
+      // because the right-hand half will need it, not drawn yet.
+      const KINDS = [
+        {
+          nm: "Surgical mask", col: "var(--muted)", ico: "surgical", fit: 5, use: 1,
+          apf: null, apfNote: "not a respirator",
+          parts: [
+            { nm: "mask", cost: 0.08, store: "5 years in store", src: "niosh", life: "1 shift of use" },
+          ],
+        },
+        {
+          nm: "Disposable respirator", col: "var(--r)", ico: "ffp", fit: 50, use: 2,
+          apf: 10,
+          parts: [
+            {
+              nm: "respirator", cost: 0.75, store: "5 years in store", src: "niosh",
+              storeNote: "labelled; stockpiled ones still met standard at 15 years",
+              life: "1\u20132 shifts of use",
+            },
+          ],
+        },
+        {
+          nm: "Elastomeric half-mask", col: "var(--resp)", ico: "elastomeric", fit: 300, use: 130,
+          apf: 10, apfNote: "the same as a disposable respirator",
+          parts: [
+            { nm: "facepiece", cost: 40, store: "10 years in store", src: "cdc", life: "years of use, with cleaning" },
+            { nm: "filter pair", cost: 10, store: "5 years in store", src: "cdc", life: "~6 months of use" },
+          ],
+        },
+        {
+          nm: "Powered respirator", col: "var(--nr)", ico: "papr", fit: 10000, use: 130,
+          apf: 25, apfNote: "up to 1,000 on manufacturer evidence",
+          parts: [
+            { nm: "blower", cost: 1200, store: null, life: "years of use" },
+            { nm: "cartridges", cost: 45, store: "5 years in store", src: "maxair", life: "~6 months of use" },
+            { nm: "battery", cost: null, store: "~4 years in store", src: "maxair", life: "~3 years of use" },
+          ],
+        },
+      ];
+
+      // one source of truth for the price: a kit is what its parts cost
+      KINDS.forEach((k) => {
+        k.cost = k.parts.reduce((a, p) => a + (p.cost || 0), 0);
+      });
+
+      const BUDGET = 10000000; // placeholder, not a sourced figure
+      const STEP = 100000;
+
+      // Starting points, as weights per kind rather than amounts, so they survive a
+      // change of budget. They split on the one axis the stockpiling argument turns
+      // on -- single-use against reusable -- and then take each reusable kind alone,
+      // so no two of them describe the same position.
+      const PRESETS = [
+        {
+          nm: "Split evenly",
+          w: [1, 1, 1, 1],
+          why: "A quarter of the budget to each kind",
+        },
+        {
+          nm: "Single-use only",
+          w: [1, 1, 0, 0],
+          why: "Surgical masks and disposable respirators, nothing that gets cleaned and worn again \u2014 the position the reviewed national stockpiles are in",
+        },
+        {
+          nm: "All elastomeric",
+          w: [0, 0, 1, 0],
+          why: "The whole budget in elastomeric half-masks, which the stockpiling literature recommends",
+        },
+        {
+          nm: "All powered",
+          w: [0, 0, 0, 1],
+          why: "The whole budget in powered respirators: the most protection per worker, and the fewest workers",
+        },
+      ];
+
+      // Outlines only, all in one 32 x 26 box so the four share a baseline.
+      const ICONS = {
+        surgical: [
+          "M10 8 H22 A2 2 0 0 1 24 10 V14 A2 2 0 0 1 22 16 H10 A2 2 0 0 1 8 14 V10 A2 2 0 0 1 10 8 Z",
+          "M8 9.5 Q3 10.5 3 12 Q3 13.5 8 14.5",
+          "M24 9.5 Q29 10.5 29 12 Q29 13.5 24 14.5",
+        ],
+        ffp: ["M8 10.6 Q16 5.4 24 10.6 Q23.7 17.6 16 18.6 Q8.3 17.6 8 10.6 Z"],
+        elastomeric: [
+          "M12 7 H20 Q22 7 22 9 V12 Q22 17 16 18.5 Q10 17 10 12 V9 Q10 7 12 7 Z",
+          "M6 11 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0",
+          "M26 11 m -4 0 a 4 4 0 1 0 8 0 a 4 4 0 1 0 -8 0",
+        ],
+        papr: [
+          "M14 3 C19 3 22.5 6.5 22.5 11 C22.5 14.5 19 16.5 14 16.5 C9 16.5 5.5 14.5 5.5 11 C5.5 6.5 9 3 14 3 Z",
+          "M14 16.5 C10.5 18 10 22 14.5 21.5 L19 21.5",
+          "M19 18.5 H28 A1 1 0 0 1 29 19.5 V23.5 A1 1 0 0 1 28 24.5 H19 A1 1 0 0 1 18 23.5 V19.5 A1 1 0 0 1 19 18.5 Z",
+        ],
+      };
+
+      const NS = "http://www.w3.org/2000/svg";
+      const el = (tag, at) => {
+        const n = document.createElementNS(NS, tag);
+        for (const k in at) n.setAttribute(k, at[k]);
+        return n;
+      };
+
+      function icon(name) {
+        const s = el("svg", { viewBox: "0 0 32 26", "aria-hidden": "true" });
+        ICONS[name].forEach((d) => s.appendChild(el("path", { d })));
+        return s;
+      }
+
+      // The circle is one worker-day; the filled sector is the share of it protected.
+      // Kept linear, so the collapse above the second kind is visible rather than hidden.
+      function dial(frac, r) {
+        const s = el("svg", { viewBox: "0 0 40 40", role: "img" });
+        s.appendChild(el("circle", { cx: 20, cy: 20, r, fill: "var(--rule)" }));
+        if (frac >= 0.9995) {
+          s.appendChild(el("circle", { cx: 20, cy: 20, r, fill: "currentColor" }));
+        } else if (frac > 0) {
+          const a = 2 * Math.PI * frac;
+          const x = 20 + r * Math.sin(a), y = 20 - r * Math.cos(a);
+          s.appendChild(
+            el("path", {
+              fill: "currentColor",
+              d: `M20 20 L20 ${20 - r} A ${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${x.toFixed(3)} ${y.toFixed(3)} Z`,
+            }),
+          );
+        }
+        return s;
+      }
+
+      // enough places to stop it reading as a flat 100%
+      function pctOf(frac) {
+        const p = frac * 100;
+        for (const d of [0, 1, 2, 3, 4]) {
+          if (p.toFixed(d) !== (100).toFixed(d)) return p.toFixed(d) + "%";
+        }
+        return "99.999%";
+      }
+
+      // budget amounts are rounded to a readable order; a kit price is stated exactly
+      const money = (v) =>
+        v >= 1e6
+          ? "$" + (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1) + "m"
+          : v >= 1000
+            ? "$" + Math.round(v / 1000) + "k"
+            : "$" + v;
+      const price = (v) =>
+        v >= 10 ? "$" + v.toLocaleString("en-US") : "$" + v.toFixed(2);
+
+      const n = KINDS.length;
+      const root = document.getElementById("alloc");
+      const track = root.querySelector(".track");
+      const bar = root.querySelector(".bar");
+      const list = root.querySelector(".kinds");
+      const totalEl = root.querySelector(".total");
+
+      const share = (v) => Math.round((v / BUDGET) * 100) + "%";
+      const sumTo = (v, k) => { let s = 0; for (let i = 0; i <= k; i++) s += v[i]; return s; };
+
+      // Every kind gets a fixed stub; the rest of the bar is shared in proportion to
+      // value. So a kind at zero is still a tab, and no two handles ever collide.
+      const place = (stubs, frac) =>
+        `calc(${stubs} * var(--stub) + (100% - ${n} * var(--stub)) * ${frac})`;
+
+      // Weights to amounts, by largest remainder, so the parts still total the budget
+      // exactly and every amount lands on a step.
+      function fromWeights(w) {
+        const units = BUDGET / STEP;
+        const tot = w.reduce((a, b) => a + b, 0);
+        const raw = w.map((x) => (x / tot) * units);
+        const out = raw.map(Math.floor);
+        const order = raw.map((_, i) => i).sort((a, b) => raw[b] % 1 - raw[a] % 1);
+        let left = units - out.reduce((a, b) => a + b, 0);
+        for (let i = 0; left > 0; i++, left--) out[order[i]]++;
+        return out.map((u) => u * STEP);
+      }
+
+      // Move the handle between kind k and k+1 so that kinds 0..k add up to `target`.
+      // Budget comes from the nearest non-zero neighbour first, then the next along,
+      // so dragging past a kind already at zero carries on through it.
+      function moveHandle(start, k, target) {
+        const v = start.slice();
+        target = Math.max(0, Math.min(BUDGET, Math.round(target / STEP) * STEP));
+        let d = target - sumTo(v, k);
+        if (d > 0) {
+          for (let j = k + 1; j < n && d > 0; j++) { const t = Math.min(v[j], d); v[j] -= t; v[k] += t; d -= t; }
+        } else if (d < 0) {
+          d = -d;
+          for (let j = k; j >= 0 && d > 0; j--) { const t = Math.min(v[j], d); v[j] -= t; v[k + 1] += t; d -= t; }
+        }
+        return v;
+      }
+
+      const refNo = (key) => SRC_KEYS.indexOf(key) + 1;
+      const ref = (key) =>
+        key
+          ? `<button type="button" class="ref" popovertarget="src-${key}"` +
+            ` aria-label="Source ${refNo(key)}, ${SOURCES[key].nm}">${refNo(key)}</button>`
+          : "";
+
+      // Protection is stated twice over on purpose: the measured fit factor the costs
+      // come from, and the factor regulation assigns, which disagree most at exactly
+      // the kind the stockpiling argument rests on.
+      function panelHtml(k, frac) {
+        const prot =
+          `<span class="k">Air breathed in</span>` +
+          `<span class="v">1 part in ${k.fit.toLocaleString("en-US")}${ref("fp")}</span>` +
+          `<span class="k">Share of a day</span><span class="v">${pctOf(frac)}</span>` +
+          `<span class="k">OSHA factor</span><span class="v">` +
+          `${k.apf === null ? "none" : k.apf}${ref("osha")}` +
+          `${k.apfNote ? ` <em>&mdash; ${k.apfNote}</em>` : ""}</span>`;
+
+        const parts = k.parts
+          .map((pt) => {
+            const detail = [
+              pt.store ? pt.store + ref(pt.src) : "shelf life not published",
+              pt.life,
+            ];
+            if (pt.storeNote) detail.splice(1, 0, pt.storeNote);
+            if (pt.cost == null) detail.push("price not sourced");
+            return (
+              `<div class="part">${pt.nm}` +
+              `${pt.cost == null ? "" : ` &middot; ${price(pt.cost)}`}` +
+              `<span class="pd">${detail.join(" &middot; ")}</span></div>`
+            );
+          })
+          .join("");
+
+        // the finding the cut shelf-life column existed to carry
+        const shortest =
+          k.parts.length > 1
+            ? `<span class="shortest">A stockpile dies with its shortest part${ref("cdc")}</span>`
+            : "";
+
+        return (
+          `<div class="panel">` +
+          `<div><div class="pg">Protection</div><div class="kv">${prot}</div></div>` +
+          `<div><div class="pg">Parts</div>${parts}${shortest}</div>` +
+          `</div>`
+        );
+      }
+
+      // one popover per source rather than per citation, so repeats share a tray
+      SRC_KEYS.forEach((key) => {
+        const o = SOURCES[key];
+        const d = document.createElement("div");
+        d.className = "src";
+        d.id = `src-${key}`;
+        d.setAttribute("popover", "");
+        d.innerHTML =
+          `<div><a href="${o.url}">${o.nm}</a>` +
+          `<span class="by">${refNo(key)} &middot; ${o.by}</span></div>`;
+        document.body.appendChild(d);
+      });
+
+      const segs = [], rows = [], handles = [];
+
+      KINDS.forEach((k) => {
+        const frac = 1 - 1 / k.fit;
+
+        const s = document.createElement("div");
+        s.className = "seg";
+        s.style.setProperty("--k", k.col);
+        const mark = icon(k.ico);
+        mark.setAttribute("class", "mark");
+        s.appendChild(mark);
+        bar.appendChild(s);
+        segs.push(s);
+
+        const li = document.createElement("li");
+        li.style.setProperty("--k", k.col);
+        li.innerHTML =
+          `<details name="kind"><summary>` +
+          `<div class="ico"></div><div class="eff"></div>` +
+          `<div><span class="nm">${k.nm}</span>` +
+          `<span class="sub">${pctOf(frac)} of a day &middot; ${price(k.cost)} a kit</span></div>` +
+          `<div class="amt"><b></b><span></span></div>` +
+          `</summary>${panelHtml(k, frac)}</details>`;
+        li.querySelector(".ico").appendChild(icon(k.ico));
+        const d = dial(frac, 16);
+        d.setAttribute("aria-label", `${pctOf(frac)} of a worker-day protected`);
+        li.querySelector(".eff").appendChild(d);
+        list.appendChild(li);
+        rows.push(li);
+
+        // hovering either the segment or the row's summary highlights both
+        const sum = li.querySelector("summary");
+        const on = () => { s.classList.add("hi"); sum.classList.add("hi"); };
+        const off = () => { s.classList.remove("hi"); sum.classList.remove("hi"); };
+        [s, sum].forEach((e) => {
+          e.addEventListener("pointerenter", on);
+          e.addEventListener("pointerleave", off);
+        });
+      });
+
+      for (let k = 0; k < n - 1; k++) {
+        const h = document.createElement("div");
+        h.className = "handle";
+        h.tabIndex = 0;
+        h.setAttribute("role", "slider");
+        h.setAttribute("aria-label", `Split between ${KINDS[k].nm} and ${KINDS[k + 1].nm}`);
+        h.setAttribute("aria-valuemin", 0);
+        h.setAttribute("aria-valuemax", BUDGET);
+        h.innerHTML = '<span class="grip"></span>';
+        track.appendChild(h);
+        handles.push(h);
+        wireHandle(h, k);
+      }
+
+      function wireHandle(h, k) {
+        h.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault(); // or the page's text gets selected mid-drag
+          h.focus({ preventScroll: true });
+          h.setPointerCapture(e.pointerId);
+          h.classList.add("active");
+
+          const stub = parseFloat(getComputedStyle(root).getPropertyValue("--stub"));
+          const perUnit = (bar.getBoundingClientRect().width - n * stub) / BUDGET;
+          const start = values.slice(), startPos = sumTo(start, k), x0 = e.clientX;
+
+          const move = (ev) => set(moveHandle(start, k, startPos + (ev.clientX - x0) / perUnit));
+          const end = () => {
+            h.classList.remove("active");
+            h.removeEventListener("pointermove", move);
+            h.removeEventListener("pointerup", end);
+            h.removeEventListener("pointercancel", end);
+          };
+          h.addEventListener("pointermove", move);
+          h.addEventListener("pointerup", end);
+          h.addEventListener("pointercancel", end);
+        });
+
+        h.addEventListener("keydown", (e) => {
+          const dir = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+          if (!dir) return;
+          e.preventDefault();
+          set(moveHandle(values, k, sumTo(values, k) + dir * STEP * (e.shiftKey ? 10 : 1)));
+        });
+      }
+
+      let values = [];
+
+      function set(v) {
+        if (v.every((x, i) => x === values[i])) return;
+        values = v.slice();
+        render();
+      }
+
+      // A segment can shrink to its stub, so the mark only shows where it fits. Run on
+      // every render and on resize, since the widths are percentages of the bar.
+      function fit() {
+        segs.forEach((s) => s.classList.toggle("narrow", s.clientWidth < 30));
+      }
+
+      function render() {
+        values.forEach((v, i) => {
+          const s = segs[i], li = rows[i];
+          s.style.width = place(1, v / BUDGET);
+          s.classList.toggle("zero", v === 0);
+          s.title = `${KINDS[i].nm}: ${money(v)} (${share(v)})`;
+          li.classList.toggle("zero", v === 0);
+          li.querySelector(".amt b").textContent = money(v);
+          li.querySelector(".amt span").textContent = share(v);
+        });
+        handles.forEach((h, k) => {
+          const pos = sumTo(values, k);
+          h.style.left = place(k + 1, pos / BUDGET);
+          h.setAttribute("aria-valuenow", pos);
+          h.setAttribute(
+            "aria-valuetext",
+            `${KINDS[k].nm} ${money(values[k])}, ${KINDS[k + 1].nm} ${money(values[k + 1])}`,
+          );
+        });
+        presets.forEach((b) => {
+          const on = b.v.every((x, i) => x === values[i]);
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on);
+        });
+        fit();
+      }
+
+      const presetBox = root.querySelector(".presets");
+      const presets = PRESETS.map((pre) => {
+        const v = fromWeights(pre.w);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = pre.nm;
+        b.title = pre.why;
+        b.addEventListener("click", () => set(v));
+        presetBox.appendChild(b);
+        b.v = v;
+        return b;
+      });
+
+      new ResizeObserver(fit).observe(bar);
+
+      totalEl.textContent = money(BUDGET);
+      set(presets[0].v);
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+    <script src="../../assets/qr.js"></script>
+  </body>
+</html>
