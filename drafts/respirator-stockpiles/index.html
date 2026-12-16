@@ -206,7 +206,7 @@
       /* the legend row is the summary, so the thing that looks clickable is */
       .kinds summary {
         display: grid;
-        grid-template-columns: 2.2rem 2.1rem minmax(0, 1fr) auto;
+        grid-template-columns: 2.2rem minmax(0, 1fr) auto;
         align-items: center;
         gap: 0 0.7rem;
         padding: 0.6rem 0;
@@ -226,18 +226,24 @@
         gap: 1rem;
         padding: 0.3rem 0 1.1rem;
       }
-      .pg {
-        font: 600 0.7rem var(--serif);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-        margin-bottom: 0.35rem;
-      }
       .kv {
         display: grid;
         grid-template-columns: max-content minmax(0, 1fr);
         gap: 0.2rem 0.9rem;
         font-size: 0.875rem;
+      }
+      /* stacked rather than wrapped, so every kind still comes to the same height */
+      @media (max-width: 36rem) {
+        .kv {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0 0.9rem;
+        }
+        .kv .k {
+          margin-top: 0.4rem;
+        }
+        .kv .k:first-child {
+          margin-top: 0;
+        }
       }
       .kv .k {
         color: var(--muted);
@@ -248,25 +254,6 @@
       .kv .v em {
         font-style: normal;
         color: var(--muted);
-      }
-      .part {
-        padding: 0.35rem 0;
-        border-top: 1px solid var(--rule);
-        font-size: 0.875rem;
-      }
-      .part:first-of-type {
-        border-top: 0;
-        padding-top: 0;
-      }
-      .part .pd,
-      .shortest {
-        display: block;
-        color: var(--muted);
-        font-size: 0.8125rem;
-        font-variant-numeric: tabular-nums;
-      }
-      .shortest {
-        margin-top: 0.5rem;
       }
 
       /* ---- references, and the citation they open ---- */
@@ -320,8 +307,7 @@
         color: var(--muted);
         font-size: 0.8125rem;
       }
-      .ico,
-      .eff {
+      .ico {
         color: var(--k);
       }
       .ico path {
@@ -330,10 +316,6 @@
         stroke-width: 1.5;
         stroke-linejoin: round;
         stroke-linecap: round;
-      }
-      .eff path,
-      .eff circle {
-        stroke: none;
       }
       .nm {
         font-size: 0.95rem;
@@ -555,11 +537,6 @@
           by: "Defenses in Depth \u2014 fit factors and unit costs for all four kinds",
           url: "https://defensesindepth.bio/the-four-pillars-a-hypothesis-for-countering-catastrophic-biological-risk/",
         },
-        osha: {
-          nm: "Assigned Protection Factors for the Revised Respiratory Protection Standard",
-          by: "OSHA 1910.134 \u2014 the factors regulation assigns, which are not the measured fit factors",
-          url: "https://www.osha.gov/sites/default/files/publications/3352-APF-RESPIRATORS.pdf",
-        },
         cdc: {
           nm: "Elastomeric Half Mask Respirators",
           by: "CDC \u2014 shelf life by component, and roughly six months of filter use",
@@ -578,49 +555,37 @@
       };
       const SRC_KEYS = Object.keys(SOURCES);
 
-      // `fit` is the measured fit factor: one part in `fit` of the surrounding air is
-      // breathed in, so the share of a worker-day protected is 1 - 1/fit. `apf` is what
-      // OSHA assigns instead, which is a different and much lower number -- the row
-      // states both rather than picking one.
-      // `parts` is back, because shelf life is published per component and a stockpile
-      // dies with its shortest-lived part. A kit price is the sum of its parts.
+      // `fit` is the protection factor: the air breathed in is `fit` times cleaner than
+      // the air outside. That is what a fit test measures and the plainest way to say
+      // it -- and it is held as a ratio rather than a percentage because 5 / 50 / 300 /
+      // 10,000 stay legible where 80% / 98% / 99.7% / 99.99% collapse into each other.
+      // `storage` is a line of copy rather than a figure per part: which component
+      // limits the stockpile is the finding, and saying it costs less than a table.
+      // A kit price is still the sum of its parts.
       // `use` is worker-days that kit covers before it needs buying again -- held here
       // because the right-hand half will need it, not drawn yet.
       const KINDS = [
         {
           nm: "Surgical mask", col: "var(--muted)", ico: "surgical", fit: 5, use: 1,
-          apf: null, apfNote: "not a respirator",
-          parts: [
-            { nm: "mask", cost: 0.08, store: "5 years in store", src: "niosh", life: "1 shift of use" },
-          ],
+          parts: [{ nm: "mask", cost: 0.08 }], unit: "one mask",
+          storage: "5 years", storageSrc: "niosh",
         },
         {
           nm: "Disposable respirator", col: "var(--r)", ico: "ffp", fit: 50, use: 2,
-          apf: 10,
-          parts: [
-            {
-              nm: "respirator", cost: 0.75, store: "5 years in store", src: "niosh",
-              storeNote: "labelled; stockpiled ones still met standard at 15 years",
-              life: "1\u20132 shifts of use",
-            },
-          ],
+          parts: [{ nm: "respirator", cost: 0.75 }], unit: "one respirator",
+          storage: "5 years labelled, 15 years tested", storageSrc: "niosh",
         },
         {
           nm: "Elastomeric half-mask", col: "var(--resp)", ico: "elastomeric", fit: 300, use: 130,
-          apf: 10, apfNote: "the same as a disposable respirator",
-          parts: [
-            { nm: "facepiece", cost: 40, store: "10 years in store", src: "cdc", life: "years of use, with cleaning" },
-            { nm: "filter pair", cost: 10, store: "5 years in store", src: "cdc", life: "~6 months of use" },
-          ],
+          parts: [{ nm: "facepiece", cost: 40 }, { nm: "filter pair", cost: 10 }],
+          partsSrc: "cdc", unit: "one half-mask with filters",
+          storage: "5 years, set by the filters", storageSrc: "cdc",
         },
         {
           nm: "Powered respirator", col: "var(--nr)", ico: "papr", fit: 10000, use: 130,
-          apf: 25, apfNote: "up to 1,000 on manufacturer evidence",
-          parts: [
-            { nm: "blower", cost: 1200, store: null, life: "years of use" },
-            { nm: "cartridges", cost: 45, store: "5 years in store", src: "maxair", life: "~6 months of use" },
-            { nm: "battery", cost: null, store: "~4 years in store", src: "maxair", life: "~3 years of use" },
-          ],
+          parts: [{ nm: "blower", cost: 1200 }, { nm: "cartridges", cost: 45 }, { nm: "battery", cost: null }],
+          partsSrc: "maxair", unit: "one blower with filters",
+          storage: "about 4 years, set by the battery", storageSrc: "maxair",
         },
       ];
 
@@ -692,35 +657,6 @@
         return s;
       }
 
-      // The circle is one worker-day; the filled sector is the share of it protected.
-      // Kept linear, so the collapse above the second kind is visible rather than hidden.
-      function dial(frac, r) {
-        const s = el("svg", { viewBox: "0 0 40 40", role: "img" });
-        s.appendChild(el("circle", { cx: 20, cy: 20, r, fill: "var(--rule)" }));
-        if (frac >= 0.9995) {
-          s.appendChild(el("circle", { cx: 20, cy: 20, r, fill: "currentColor" }));
-        } else if (frac > 0) {
-          const a = 2 * Math.PI * frac;
-          const x = 20 + r * Math.sin(a), y = 20 - r * Math.cos(a);
-          s.appendChild(
-            el("path", {
-              fill: "currentColor",
-              d: `M20 20 L20 ${20 - r} A ${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${x.toFixed(3)} ${y.toFixed(3)} Z`,
-            }),
-          );
-        }
-        return s;
-      }
-
-      // enough places to stop it reading as a flat 100%
-      function pctOf(frac) {
-        const p = frac * 100;
-        for (const d of [0, 1, 2, 3, 4]) {
-          if (p.toFixed(d) !== (100).toFixed(d)) return p.toFixed(d) + "%";
-        }
-        return "99.999%";
-      }
-
       // budget amounts are rounded to a readable order; a kit price is stated exactly
       const money = (v) =>
         v >= 1e6
@@ -782,45 +718,20 @@
             ` aria-label="Source ${refNo(key)}, ${SOURCES[key].nm}">${refNo(key)}</button>`
           : "";
 
-      // Protection is stated twice over on purpose: the measured fit factor the costs
-      // come from, and the factor regulation assigns, which disagree most at exactly
-      // the kind the stockpiling argument rests on.
-      function panelHtml(k, frac) {
-        const prot =
-          `<span class="k">Air breathed in</span>` +
-          `<span class="v">1 part in ${k.fit.toLocaleString("en-US")}${ref("fp")}</span>` +
-          `<span class="k">Share of a day</span><span class="v">${pctOf(frac)}</span>` +
-          `<span class="k">OSHA factor</span><span class="v">` +
-          `${k.apf === null ? "none" : k.apf}${ref("osha")}` +
-          `${k.apfNote ? ` <em>&mdash; ${k.apfNote}</em>` : ""}</span>`;
-
-        const parts = k.parts
-          .map((pt) => {
-            const detail = [
-              pt.store ? pt.store + ref(pt.src) : "shelf life not published",
-              pt.life,
-            ];
-            if (pt.storeNote) detail.splice(1, 0, pt.storeNote);
-            if (pt.cost == null) detail.push("price not sourced");
-            return (
-              `<div class="part">${pt.nm}` +
-              `${pt.cost == null ? "" : ` &middot; ${price(pt.cost)}`}` +
-              `<span class="pd">${detail.join(" &middot; ")}</span></div>`
-            );
-          })
-          .join("");
-
-        // the finding the cut shelf-life column existed to carry
-        const shortest =
-          k.parts.length > 1
-            ? `<span class="shortest">A stockpile dies with its shortest part${ref("cdc")}</span>`
-            : "";
+      // Three fields, in the same order and on the same three lines for every kind, so
+      // opening one row never shifts what sits below the list. References hang off the
+      // field name, never off a value -- a superscript after a numeral reads as an
+      // exponent, so "10" with reference 2 becomes 10^2.
+      function panelHtml(k) {
+        const row = (label, src, value) =>
+          `<span class="k">${label}${ref(src)}</span><span class="v">${value}</span>`;
 
         return (
-          `<div class="panel">` +
-          `<div><div class="pg">Protection</div><div class="kv">${prot}</div></div>` +
-          `<div><div class="pg">Parts</div>${parts}${shortest}</div>` +
-          `</div>`
+          `<div class="panel"><div class="kv">` +
+          row("Protection factor", "fp", `1 part in ${k.fit.toLocaleString("en-US")}`) +
+          row("Parts", k.partsSrc, k.parts.map((pt) => pt.nm).join(" + ")) +
+          row("Expected lifetime in storage", k.storageSrc, k.storage) +
+          `</div></div>`
         );
       }
 
@@ -840,8 +751,6 @@
       const segs = [], rows = [], handles = [];
 
       KINDS.forEach((k) => {
-        const frac = 1 - 1 / k.fit;
-
         const s = document.createElement("div");
         s.className = "seg";
         s.style.setProperty("--k", k.col);
@@ -855,15 +764,13 @@
         li.style.setProperty("--k", k.col);
         li.innerHTML =
           `<details name="kind"><summary>` +
-          `<div class="ico"></div><div class="eff"></div>` +
+          `<div class="ico"></div>` +
           `<div><span class="nm">${k.nm}</span>` +
-          `<span class="sub">${pctOf(frac)} of a day &middot; ${price(k.cost)} a kit</span></div>` +
+          `<span class="sub">${price(k.cost)} for ${k.unit} &middot; ` +
+          `1 part in ${k.fit.toLocaleString("en-US")} gets through</span></div>` +
           `<div class="amt"><b></b><span></span></div>` +
-          `</summary>${panelHtml(k, frac)}</details>`;
+          `</summary>${panelHtml(k)}</details>`;
         li.querySelector(".ico").appendChild(icon(k.ico));
-        const d = dial(frac, 16);
-        d.setAttribute("aria-label", `${pctOf(frac)} of a worker-day protected`);
-        li.querySelector(".eff").appendChild(d);
         list.appendChild(li);
         rows.push(li);
 
