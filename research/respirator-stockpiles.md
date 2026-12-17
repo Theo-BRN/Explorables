@@ -244,7 +244,80 @@ Things learned by drawing it rather than by reading.
 
 ---
 
-## 8. Open questions
+## 8. The model behind the results half
+
+**This section is here to be checked.** The right-hand figure turns a budget into days of
+protection, and the chain is short enough to follow line by line. Anyone reviewing the page should
+start here, and the page is better for every error found in it.
+
+### The chain
+
+1. **Budget to kits.** `kits = floor(spend / kit price)`, per kind. A kit price is the sum of its
+   parts (§1, §6).
+2. **Kits to worker-days.** Two different rules, and the split is where the argument lives:
+   - **Single-use kinds** (surgical, disposable) become a *pool* of worker-days,
+     `kits × days per kit`, handed out a worker-day at a time until gone.
+   - **Reusable kinds** (elastomeric, powered) are *assigned*: one kit is opened for one worker and
+     held for `days per kit` consecutive days. **Only one person can wear a half-mask at a time**,
+     so these cannot be shared out day by day.
+3. **Worker-days to people.** Day by day, the best-protecting kit still in stock goes to the most
+   exposed workers first. Workers are ranked, so rank 0 always gets the best thing available.
+
+### The mismatch, which must be fixed before this is published
+
+> **A reusable kit is consumed whole every time its filters expire.**
+
+The model re-buys the entire kit — facepiece included — every `use` period, when the published
+figures say the facepiece outlasts its filters by years (§2). The page's own left-hand panel states
+this: *facepiece, 10 years in store, years of use with cleaning* against *filter pair, 5 years in
+store, ~6 months of use*. The model does not honour it.
+
+**At the page's defaults ($10m, 68,000 workers), for elastomerics:**
+
+| | kits | worker-days | days of full cover |
+|---|---|---|---|
+| As modelled — whole $50 kit every 130 days | 200,000 | 26,000,000 | **382** |
+| Refilling $10 filters on kept facepieces | 68,000 facepieces + 728,000 filter pairs | 94,640,000 | **1,391** |
+
+**A factor of 3.6.** And it is not a neutral error:
+
+- It **understates the kind the literature recommends.** Elastomerics are the "sweet spot" (§1) and
+  the reusable case rests on exactly this reuse. The model charges for the reuse it is meant to
+  demonstrate.
+- It **flips the headline comparison.** On the current model, all-elastomeric runs dry on day 390
+  while all-single-use is still going at two years — the opposite of §4's 8× annual cost finding.
+- For **powered respirators** the arithmetic differs but the error is worse per unit: a $1,245 unit
+  is re-bought when $45 of cartridges would do, a 27× overcharge on the repeat. The binding
+  constraint there is the blower itself — blowers for 68,000 workers would cost $81.6m, far past
+  any plausible budget — so the kind is capped at ~8,032 workers regardless, and the error only
+  shortens how long those 8,032 stay covered.
+- Single-use kinds are **not** affected: they really are consumed, so `kits × days per kit` is right
+  for them.
+
+**What a fix looks like:** buy durable parts up to the workforce, then spend the remainder on the
+consumable part, and expire only the consumable. `parts` already carries the split
+(`facepiece $40 / filter pair $10`, `blower $1,200 / cartridges $45`), so the data is in place.
+
+**Until it is fixed, every duration on the right-hand half is a lower bound for the two reusable
+kinds and correct for the two single-use kinds.** That asymmetry should be stated plainly wherever
+the figures are quoted, not averaged over.
+
+### Other assumptions worth scrutinising
+
+- **Ranked workers.** "Most exposed first" is an ordering, not a roster. Nobody is assigned a role;
+  rank 0 is simply whoever gets the best available kit. Real allocation is by job, not by rank.
+- **No fit testing, cleaning throughput or user acceptance.** §4's reviews say all three bite, and
+  all three are absent here.
+- **Days are working days.** `use` is in worker-days, so a 130-day filter is ~6 months of shifts,
+  not 130 calendar days. The time axis is drawn in calendar months. These are not the same unit
+  and the page currently conflates them.
+- **No resupply.** The stockpile is all there is; nothing is manufactured during the period.
+- **Filter working life is the weakest input on the page** (§3) — 30 days to a year in practice, a
+  12× spread, and every duration scales with it.
+
+---
+
+## 9. Open questions
 
 1. **Worker-days per filter cartridge.** The most sensitive input on the page; 30 days to a year.
 2. **PAPR blower shelf life.** Nothing found at all.
@@ -253,6 +326,9 @@ Things learned by drawing it rather than by reading.
    whole argument rests on.
 5. **Is Norway's target a bridge or a total?** Decides whether the page's model matches theirs.
 6. **PAPR battery cost.** Not sourced; currently folded into the blower unit.
+7. **The reusable-kit mismatch in §8.** Not a question so much as a known defect with a known fix.
+   Blocking: the right-hand figure understates both reusable kinds until it is dealt with.
+8. **Worker-days against calendar days.** §8 — the model counts shifts, the axis draws months.
 
 ---
 

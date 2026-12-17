@@ -34,6 +34,7 @@
         --resp: #a85a00;
         --rule: #d5dce5;
         --tint: #dde8f5;
+        --surg: #4f7a4a;
         --serif: "Source Serif 4", Georgia, serif;
       }
       @media (prefers-color-scheme: dark) {
@@ -46,6 +47,7 @@
           --resp: #f0a54f;
           --rule: #2c3643;
           --tint: #1f3149;
+          --surg: #8fbf86;
           color-scheme: dark;
         }
       }
@@ -58,6 +60,7 @@
         --resp: #f0a54f;
         --rule: #2c3643;
         --tint: #1f3149;
+        --surg: #8fbf86;
         color-scheme: dark;
       }
       body {
@@ -97,6 +100,51 @@
         width: 100%;
         height: auto;
         display: block;
+      }
+
+      /* ---- a figure the reader sets ---- */
+      .fields {
+        display: grid;
+        gap: 0.1rem;
+        margin-bottom: 1.1rem;
+      }
+      .fields label {
+        font: 600 0.7rem var(--serif);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .num {
+        display: flex;
+        align-items: baseline;
+        gap: 0.12rem;
+      }
+      .num .pre {
+        font-size: 1.1rem;
+        color: var(--muted);
+      }
+      .num input {
+        font: 600 1.45rem/1.3 var(--serif);
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        border-radius: 0;
+        padding: 0 0 0.1rem;
+        margin: 0;
+        width: 100%;
+        max-width: 11ch;
+      }
+      .num input:hover {
+        border-bottom-color: var(--muted);
+      }
+      .num input:focus {
+        border-bottom-color: var(--r);
+      }
+      .num input:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
       }
 
       /* ---- the allocation bar ---- */
@@ -391,16 +439,107 @@
         gap: 0.5rem 1.1rem;
       }
 
-      /* scaffolding, to be replaced */
-      .ph {
-        display: grid;
-        place-items: center;
-        min-height: 20rem;
-        border: 1px dashed var(--rule);
-        color: var(--muted);
-        font-size: 0.8rem;
+      /* What it affords: rows of workers, columns of time. */
+      .af-cap {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.1rem 0.6rem;
+        margin: 0 0 0.35rem;
+        font: 600 0.7rem var(--serif);
         letter-spacing: 0.08em;
         text-transform: uppercase;
+        color: var(--muted);
+      }
+      /* same idiom as the budget presets, so "pick one of these" looks the same twice */
+      .af-views {
+        display: inline-flex;
+        gap: 0.9rem;
+        margin-left: auto;
+      }
+      .af-views button {
+        font: inherit;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        border-bottom: 1px solid var(--rule);
+      }
+      .af-views button:hover {
+        color: var(--ink);
+      }
+      .af-views button.on {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+        cursor: default;
+      }
+      .af-views button:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+      }
+      .af-fig {
+        display: block;
+        width: 100%;
+        height: auto;
+        overflow: visible;
+      }
+      .af-fig text {
+        font-family: var(--serif);
+        font-size: 11px;
+        fill: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .af-group {
+        transition: opacity 0.12s;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .af-group {
+          transition: none;
+        }
+      }
+      .af-foot {
+        margin: 0.6rem 0 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+      /* the pop-up for one group */
+      .af-tip {
+        position: fixed;
+        z-index: 10;
+        pointer-events: none;
+        width: 19rem;
+        padding: 0.6rem 0.75rem;
+        background: var(--paper);
+        border: 1px solid var(--rule);
+        box-shadow: 0 6px 20px rgb(0 0 0 / 0.14);
+        font-size: 0.85rem;
+        line-height: 1.45;
+      }
+      .af-tip b {
+        font-weight: 600;
+      }
+      .af-strip {
+        display: flex;
+        gap: 2px;
+        height: 22px;
+        margin: 0.45rem 0 0.5rem;
+      }
+      .af-strip span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2px;
+        overflow: hidden;
+      }
+      .af-strip span.none {
+        background-image: repeating-linear-gradient(
+          135deg,
+          var(--rule) 0 2px,
+          transparent 2px 5px
+        );
       }
 
       /* the Sources block only -- a row's own disclosure must not inherit any of this */
@@ -485,17 +624,31 @@
       <h1>Respirator Stockpiles</h1>
       <div class="grid">
         <div class="left">
+          <div class="fields">
+            <label for="budget">Budget</label>
+            <div class="num">
+              <span class="pre" aria-hidden="true">$</span>
+              <input id="budget" type="text" inputmode="numeric" autocomplete="off"
+                     aria-label="Budget in dollars" />
+            </div>
+          </div>
           <div class="alloc" id="alloc">
             <div class="track"><div class="bar"></div></div>
             <ul class="kinds"></ul>
             <div class="foot">
-              <span>Budget <b class="total"></b></span>
               <div class="presets"></div>
             </div>
           </div>
         </div>
         <div class="right">
-          <div class="ph">What it affords</div>
+          <div class="fields">
+            <label for="workforce">Workforce</label>
+            <div class="num">
+              <input id="workforce" type="text" inputmode="numeric" autocomplete="off"
+                     aria-label="Number of workers to protect" />
+            </div>
+          </div>
+          <div id="affords"></div>
         </div>
       </div>
 
@@ -526,6 +679,428 @@
         </ul>
       </details>
     </main>
+
+    <script>
+      // What it affords: rows of workers, columns of time. Defines one global,
+      // drawAffords, and reads KINDS and ICONS from the script below when called.
+
+      (() => {
+        // The only per-kind facts the page doesn't already hold, keyed by icon name.
+        // `reusable`: one worker keeps the kit for its `use` days. Otherwise the kind
+        // is single-use stock, shared out a worker-day at a time.
+        const EXTRA = {
+          surgical: { phrase: "surgical masks" },
+          ffp: { phrase: "disposable respirators" },
+          elastomeric: { phrase: "an elastomeric half-mask", reusable: true },
+          papr: { phrase: "a powered respirator", reusable: true },
+        };
+        // The horizon fits the stockpile, but it is drawn against a fixed two-year
+        // reference: the plot is only as wide as the time it bought, and a faint rule
+        // carries on to where two years would be. So the axis stretches and shrinks
+        // visibly instead of silently rescaling to fill the figure every time.
+        const MAXD = 3650; // ten years: far enough that almost nothing is truncated
+        const REF = 730; // the span the full plot width stands for
+        const MONTH = 30.44;
+
+        // The largest round unit that keeps the workforce inside ~20 rows, at any size:
+        // a fixed ladder stopped at 500,000 and gave 68m workers 136 rows.
+        function unitFor(N) {
+          const want = Math.max(1, N / 20);
+          const p10 = Math.pow(10, Math.floor(Math.log10(want)));
+          for (const m of [1, 2, 2.5, 5]) if (p10 * m >= want) return p10 * m;
+          return p10 * 10;
+        }
+
+        // set on each call from the page's KINDS, so edits there flow through
+        let K, NONE, ORDER;
+        function readKinds() {
+          K = KINDS.map((k) => ({ ...k, ...EXTRA[k.ico] }));
+          NONE = K.length;
+          K.push({ nm: "No mask", phrase: "nothing", col: "var(--muted)", fit: 1 });
+          // best protection first: the most exposed workers get these
+          ORDER = KINDS.map((_, i) => i).sort((a, b) => KINDS[b].fit - KINDS[a].fit);
+        }
+        const leakOf = (k) => 1 / K[k].fit;
+        // no mask draws no icon at all -- the shade carries it
+        const pathsOf = (k) => (k === NONE ? [] : ICONS[K[k].ico]);
+
+        // ---------- formatting ----------
+        const f = (v) => +(+v).toFixed(2);
+        const compact = (v) => {
+          v = Math.round(v);
+          if (v >= 1e6) return (v / 1e6).toFixed(v % 1e6 < 5e4 || v >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "m";
+          if (v >= 1e4) return Math.round(v / 1000) + "k";
+          return v.toLocaleString("en-US");
+        };
+        const dur = (d) => {
+          if (d < 45) return d + (d === 1 ? " day" : " days");
+          const mo = Math.round(d / MONTH);
+          if (mo < 23) return mo + " months";
+          return (d / 365).toFixed(1).replace(/\.0$/, "") + " years";
+        };
+        const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+        // Icons as groups rather than nested <svg>, so the page's `svg { width: 100% }`
+        // can't stretch them.
+        const pathStr = (k, color) =>
+          pathsOf(k)
+            .map(
+              (d) =>
+                `<path d="${d}" style="fill:none;stroke:${color}" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>`,
+            )
+            .join("");
+        const iconG = (k, x, y, w, color) =>
+          `<g transform="translate(${f(x)} ${f(y)}) scale(${f(w / 32)})">${pathStr(k, color)}</g>`;
+        const iconHtml = (k, color, w) =>
+          `<svg viewBox="0 0 32 26" aria-hidden="true" style="display:block;flex:none;width:${w}px;height:${f((w * 26) / 32)}px">${pathStr(k, color)}</svg>`;
+
+        // ---------- the model ----------
+        // Day by day, the best kit still in stock goes to the most exposed workers
+        // first. A reusable kit is opened for one worker and lasts `use` days; single-
+        // use stock is a pool of worker-days, handed out until it's gone.
+        function model(values, N) {
+          const n = NONE;
+          const kits = values.map((v, i) => (K[i].cost > 0 ? Math.floor(v / K[i].cost) : 0));
+          const inv = kits.map((x, i) => (K[i].reusable ? x : 0));
+          const pool = kits.map((x, i) => (K[i].reusable ? 0 : x * K[i].use));
+          const batches = kits.map(() => []);
+          const days = [];
+          const prot = []; // share of the workforce's exposure removed, averaged, per day
+          let runOut = 0, still = false;
+          for (let d = 0; d < MAXD; d++) {
+            let room = N;
+            const c = new Array(n).fill(0);
+            for (const i of ORDER) {
+              if (K[i].reusable) {
+                batches[i] = batches[i].filter((b) => b.end > d);
+                let inUse = batches[i].reduce((a, b) => a + b.n, 0);
+                const open = Math.min(inv[i], Math.max(0, room - inUse));
+                if (open > 0) {
+                  batches[i].push({ n: open, end: d + K[i].use });
+                  inv[i] -= open;
+                  inUse += open;
+                }
+                c[i] = Math.min(inUse, room);
+              } else {
+                c[i] = Math.min(pool[i], room);
+                pool[i] -= c[i];
+              }
+              room -= c[i];
+            }
+            days.push(c);
+            // an uncovered worker contributes nothing, which is what makes the curve fall
+            prot.push(c.reduce((a, n, i) => a + n * (1 - leakOf(i)), 0) / N);
+            if (room < N) runOut = d + 1;
+            const left =
+              inv.some((v) => v > 0) || pool.some((v) => v > 0) || batches.some((bs) => bs.some((b) => b.end > d + 1));
+            if (!left) break;
+            if (d === MAXD - 1) still = true;
+          }
+          // columns stay a month or wider, so they never shrink below a legible icon
+          const bin = Math.max(MONTH, Math.max(1, runOut) / 26);
+          const cols = Math.max(1, Math.ceil(Math.max(1, runOut) / bin));
+          const H = cols * bin;
+          return { N, H, bin, cols, runOut, still, prot, cohorts: cohorts(days, N, H) };
+        }
+
+        // What the worker at rank r wears on a day: ranks fill the best kinds first.
+        function kindAt(c, r) {
+          if (!c) return NONE;
+          let cum = 0;
+          for (const i of ORDER) {
+            cum += c[i];
+            if (r < cum) return i;
+          }
+          return NONE;
+        }
+
+        function runsOf(tl) {
+          const runs = [];
+          for (const k of tl) {
+            const last = runs[runs.length - 1];
+            if (last && last.k === k) last.d++;
+            else runs.push({ k, d: 1 });
+          }
+          // a one-day blip is the day a pool ran out part-way: fold it into the run before
+          const out = [];
+          for (const r of runs) {
+            const last = out[out.length - 1];
+            if (last && (r.d < 2 || last.k === r.k)) last.d += r.d;
+            else out.push({ ...r });
+          }
+          return out;
+        }
+
+        // Groups are the stretches of rank between band edges that last more than a
+        // day. Everyone in a group follows the same sequence.
+        function cohorts(days, N, H) {
+          const seen = new Map();
+          for (const c of days) {
+            let cum = 0;
+            for (const i of ORDER) {
+              cum += c[i];
+              if (cum > 0 && cum < N) seen.set(cum, (seen.get(cum) || 0) + 1);
+            }
+          }
+          const edges = [0, ...[...seen].filter(([, k]) => k >= 2).map(([e]) => e).sort((a, b) => a - b), N];
+          const groups = [];
+          for (let j = 0; j < edges.length - 1; j++) {
+            const a = edges[j], b = edges[j + 1];
+            if (b <= a) continue;
+            const r = Math.floor((a + b) / 2);
+            const tl = [];
+            for (let d = 0; d < H; d++) tl.push(kindAt(days[d], r));
+            const runs = runsOf(tl);
+            const sig = runs.map((x) => x.k + ":" + x.d).join(",");
+            const last = groups[groups.length - 1];
+            if (last && last.sig === sig) {
+              last.n += b - a;
+              continue;
+            }
+            groups.push({ n: b - a, runs, sig, tl });
+          }
+          return groups;
+        }
+
+        function sentence(m, c) {
+          const rs = c.runs;
+          if (rs.length === 1 && rs[0].k === NONE) return "nothing at all.";
+          const ps = rs.map((r, j) =>
+            r.k === NONE
+              ? j === rs.length - 1
+                ? "nothing"
+                : `nothing for ${dur(r.d)}`
+              : `${K[r.k].phrase} for ${dur(r.d)}`,
+          );
+          return ps.join(", then ") + ".";
+        }
+
+        // ---------- the pop-up ----------
+        let tip;
+        function showTip(html, e) {
+          if (!tip) {
+            tip = document.createElement("div");
+            tip.className = "af-tip";
+            document.body.appendChild(tip);
+          }
+          tip.innerHTML = html;
+          tip.hidden = false;
+          const r = tip.getBoundingClientRect();
+          let x = e.clientX + 16, y = e.clientY + 16;
+          if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 16;
+          if (y + r.height > innerHeight - 8) y = innerHeight - r.height - 8;
+          tip.style.left = Math.max(8, x) + "px";
+          tip.style.top = Math.max(8, y) + "px";
+        }
+        const hideTip = () => tip && (tip.hidden = true);
+
+        function groupTip(m, c) {
+          const strip = c.runs
+            .map((r) => {
+              if (r.k === NONE) return `<span class="none" style="flex:${r.d} 1 0"></span>`;
+              const wide = (r.d / m.H) * 280 >= 26;
+              return `<span style="flex:${r.d} 1 0;background:${K[r.k].col}">${wide ? iconHtml(r.k, "var(--paper)", 20) : ""}</span>`;
+            })
+            .join("");
+          return (
+            `<b>${c.n.toLocaleString("en-US")} workers</b>` +
+            `<div class="af-strip">${strip}</div>` +
+            `<div>${cap(sentence(m, c))}</div>`
+          );
+        }
+
+        // ---------- the figure ----------
+        // A label is about 34px wide, so the step has to clear that at the current
+        // scale -- going by month count alone overlapped them on a short horizon.
+        function monthTicks(H, sc) {
+          const step = [1, 2, 3, 6, 12, 24, 60].find((mo) => mo * MONTH * sc >= 34) || 60;
+          const out = [];
+          for (let mo = 0; mo * MONTH <= H + 1; mo += step)
+            out.push({ d: mo * MONTH, t: mo === 0 ? "0" : mo % 12 === 0 ? `${mo / 12} yr` : `${mo} mo` });
+          return out;
+        }
+
+        // Whole rows per group, by largest remainder; a group under one row still
+        // gets one, so it stays visible.
+        function rowsFor(ns, unit, total) {
+          const raw = ns.map((v) => v / unit);
+          const out = raw.map((r) => (r > 0 ? Math.max(1, Math.floor(r)) : 0));
+          let left = total - out.reduce((a, b) => a + b, 0);
+          const order = raw.map((_, i) => i).sort((a, b) => raw[b] - out[b] - (raw[a] - out[a]));
+          for (let i = 0; left > 0; i++, left--) out[order[i % order.length]]++;
+          while (left < 0) {
+            out[out.indexOf(Math.max(...out))]--;
+            left++;
+          }
+          return out;
+        }
+
+        function draw(box, m) {
+          const unit = unitFor(m.N);
+          const rows = rowsFor(m.cohorts.map((c) => c.n), unit, Math.max(1, Math.round(m.N / unit)));
+          const cols = m.cols, bin = m.bin;
+          const W = 520, L = 60, R = 12, T = 2, GAP = 6;
+          const PW = W - L - R;
+          // px per day, against the two-year reference: a stockpile shorter than that
+          // draws a shorter plot, so the shrink is the thing you see first
+          const sc = PW / Math.max(m.H, REF);
+          const plotW = m.H * sc, cw = bin * sc;
+          const rh = Math.max(13, Math.min(cw * 0.8, 20));
+          const x = (d) => L + d * sc;
+          const iw = Math.min(cw - 3, ((rh - 3) * 32) / 26);
+          const ih = (iw * 26) / 32;
+
+          let s = "", y = T;
+          if (view === "workers") m.cohorts.forEach((c, j) => {
+            if (!rows[j]) return;
+            // per column: the kind worn most, and the air let in on average
+            const cells = [];
+            for (let b = 0; b < cols; b++) {
+              const d0 = Math.round(b * bin), d1 = Math.min(m.H, Math.round((b + 1) * bin));
+              const cnt = new Array(NONE + 1).fill(0);
+              let lk = 0;
+              for (let d = d0; d < d1; d++) {
+                cnt[c.tl[d]]++;
+                lk += leakOf(c.tl[d]);
+              }
+              cells.push({ k: cnt.indexOf(Math.max(...cnt)), leak: lk / Math.max(1, d1 - d0) });
+            }
+            const y0 = y;
+            s += `<g class="af-group" data-j="${j}">`;
+            // behind the cells, so the gaps between them still answer the pointer
+            s += `<rect x="${L}" y="${f(y0)}" width="${f(plotW)}" height="${f(rows[j] * rh)}" style="fill:transparent"/>`;
+            for (let r = 0; r < rows[j]; r++) {
+              cells.forEach((cell, b) => {
+                const cx = L + b * cw;
+                // shade is air let in, on a linear scale: no mask is the darkest
+                s += `<rect x="${f(cx + 0.5)}" y="${f(y + 0.5)}" width="${f(cw - 1)}" height="${f(rh - 1)}" style="fill:var(--ink);opacity:${(cell.leak * 0.3).toFixed(3)}"/>`;
+                if (cell.k !== NONE)
+                  s += iconG(cell.k, cx + (cw - iw) / 2, y + (rh - ih) / 2, iw, K[cell.k].col);
+              });
+              y += rh;
+            }
+            s += `</g>`;
+            s += `<path d="M${L - 5} ${f(y0 + 1)} V${f(y - 1)}" style="fill:none;stroke:var(--muted)" stroke-width="1"/>`;
+            s += `<text x="${L - 10}" y="${f((y0 + y) / 2 + 4)}" text-anchor="end">${compact(c.n)}</text>`;
+            y += GAP;
+          });
+          if (view === "workers") y -= GAP;
+
+          // ---- the other view: average protection across the whole workforce ----
+          // Flat while there is kit for everyone, and it falls as stock runs out. The
+          // four kinds sit close together up here -- 80% to 99.99% -- so this answers
+          // "for how long", not "with what"; the grid answers that.
+          if (view === "protection") {
+            const PH = 150;
+            const py = (v) => y + PH - v * PH;
+            // the steps the curve is drawn as: one value per column
+            const vs = [];
+            for (let b = 0; b < cols; b++) {
+              const d0 = Math.round(b * bin), d1 = Math.min(Math.ceil(m.H), Math.round((b + 1) * bin));
+              let v = 0;
+              for (let d = d0; d < d1; d++) v += m.prot[d] || 0;
+              vs.push({ v: v / Math.max(1, d1 - d0), x0: x(d0), x1: x(d1) });
+            }
+            [0.25, 0.5, 0.75, 1].forEach((g) => {
+              s +=
+                `<path d="M${L} ${f(py(g))} H${f(L + plotW)}" style="fill:none;stroke:var(--rule)" stroke-width="1"/>` +
+                `<text x="${L - 10}" y="${f(py(g) + 4)}" text-anchor="end">${g * 100}%</text>`;
+            });
+            s += `<text x="${L - 10}" y="${f(py(0) + 4)}" text-anchor="end">0</text>`;
+            const top = vs.flatMap((q) => [[q.x0, q.v], [q.x1, q.v]]);
+            // area first, so the line sits on top of its own fill
+            s +=
+              `<path d="M${f(L)} ${f(py(0))} L${top.map((q) => f(q[0]) + " " + f(py(q[1]))).join(" L")} L${f(L + plotW)} ${f(py(0))} Z" ` +
+              `style="fill:var(--ink);opacity:.12"/>`;
+            s +=
+              `<path d="M${top.map((q) => f(q[0]) + " " + f(py(q[1]))).join(" L")}" ` +
+              `style="fill:none;stroke:var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>`;
+            y += PH;
+          }
+
+          // ---- the time axis, with the reference carrying on past the data ----
+          s += `<path d="M${L} ${f(y + 2)} H${f(L + plotW)}" style="fill:none;stroke:var(--muted)" stroke-width="1"/>`;
+          if (plotW < PW - 1) {
+            s +=
+              `<path d="M${f(L + plotW)} ${f(y + 2)} H${f(L + PW)}" style="fill:none;stroke:var(--rule)" stroke-width="1"/>` +
+              `<line x1="${f(L + PW)}" x2="${f(L + PW)}" y1="${f(y - 1)}" y2="${f(y + 5)}" style="stroke:var(--rule)" stroke-width="1"/>` +
+              `<text x="${f(L + PW)}" y="${f(y + 17)}" text-anchor="end" style="opacity:.55">2 yr</text>`;
+          }
+          monthTicks(m.H, sc).forEach((t, i) => {
+            const xx = x(t.d);
+            if (xx > L + plotW + 1) return;
+            const anchor = i === 0 ? "start" : xx > L + plotW - 14 ? "end" : "middle";
+            s +=
+              `<line x1="${f(xx)}" x2="${f(xx)}" y1="${f(y + 2)}" y2="${f(y + 6)}" style="stroke:var(--muted)" stroke-width=".75"/>` +
+              `<text x="${f(xx)}" y="${f(y + 17)}" text-anchor="${anchor}">${t.t}</text>`;
+          });
+
+          const plural = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+          const binTxt =
+            bin <= 10 ? "1 week"
+            : bin <= 20 ? "2 weeks"
+            : bin < 350 ? plural(Math.max(1, Math.round(bin / MONTH)), "month")
+            : plural(+(bin / 365).toFixed(1), "year");
+          const when = m.runOut
+            ? `This stockpile would last ${m.still ? "more than " : ""}${dur(m.runOut)} of use.`
+            : "";
+          const scales =
+            view === "workers"
+              ? `${unit.toLocaleString("en-US")} workers per row, ~${binTxt} per column`
+              : `averaged across the workforce, ~${binTxt} per step`;
+          box.innerHTML =
+            `<p class="af-cap"><span>${scales}</span>` +
+            `<span class="af-views">` +
+            VIEWS.map(
+              (v) =>
+                `<button type="button" data-view="${v.id}"${v.id === view ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${v.nm}</button>`,
+            ).join("") +
+            `</span></p>` +
+            `<svg class="af-fig" viewBox="0 0 ${W} ${f(y + 22)}" role="img" aria-label="Rows of workers and the masks they wear over time, with average protection below">${s}</svg>` +
+            `<p class="af-foot">${when}</p>`;
+
+          box.querySelectorAll(".af-views button").forEach((b) => {
+            b.addEventListener("click", () => {
+              if (b.dataset.view === view) return;
+              view = b.dataset.view;
+              hideTip();
+              draw(lastBox, model(lastValues, lastWorkforce));
+            });
+          });
+
+          const svg = box.querySelector(".af-fig");
+          const groups = [...svg.querySelectorAll(".af-group")];
+          groups.forEach((g) => {
+            g.addEventListener("pointermove", (e) => {
+              groups.forEach((h) => (h.style.opacity = h === g ? 1 : 0.35));
+              showTip(groupTip(m, m.cohorts[+g.dataset.j]), e);
+            });
+          });
+          svg.addEventListener("pointerleave", () => {
+            groups.forEach((h) => (h.style.opacity = 1));
+            hideTip();
+          });
+        }
+
+        // The two views re-represent the same model: the same stock, the same days.
+        // Neither adds anything the other does not already contain.
+        const VIEWS = [
+          { id: "workers", nm: "Workers" },
+          { id: "protection", nm: "Protection" },
+        ];
+        let view = "workers";
+        let lastBox, lastValues, lastWorkforce;
+
+        // values: amount per kind, in KINDS order. workforce: number of workers.
+        window.drawAffords = (box, values, workforce) => {
+          lastBox = box;
+          lastValues = values;
+          lastWorkforce = workforce;
+          readKinds();
+          draw(box, model(values, workforce));
+        };
+      })();
+    </script>
 
     <script>
       // Every figure a row states is cited, and `src` keys name the source. The
@@ -566,26 +1141,30 @@
       // because the right-hand half will need it, not drawn yet.
       const KINDS = [
         {
-          nm: "Surgical mask", col: "var(--muted)", ico: "surgical", fit: 5, use: 1,
+          nm: "Surgical mask", col: "var(--surg)", ico: "surgical", fit: 5, use: 1,
           parts: [{ nm: "mask", cost: 0.08 }], unit: "one mask",
           storage: "5 years", storageSrc: "niosh",
+          inUse: "1 shift per mask",
         },
         {
           nm: "Disposable respirator", col: "var(--r)", ico: "ffp", fit: 50, use: 2,
           parts: [{ nm: "respirator", cost: 0.75 }], unit: "one respirator",
           storage: "5 years labelled, 15 years tested", storageSrc: "niosh",
+          inUse: "1\u20132 shifts per respirator", inUseSrc: "fp",
         },
         {
           nm: "Elastomeric half-mask", col: "var(--resp)", ico: "elastomeric", fit: 300, use: 130,
           parts: [{ nm: "facepiece", cost: 40 }, { nm: "filter pair", cost: 10 }],
           partsSrc: "cdc", unit: "one half-mask with filters",
           storage: "5 years, set by the filters", storageSrc: "cdc",
+          inUse: "~6 months, set by the filters", inUseSrc: "cdc",
         },
         {
           nm: "Powered respirator", col: "var(--nr)", ico: "papr", fit: 10000, use: 130,
           parts: [{ nm: "blower", cost: 1200 }, { nm: "cartridges", cost: 45 }, { nm: "battery", cost: null }],
           partsSrc: "maxair", unit: "one blower with filters",
           storage: "about 4 years, set by the battery", storageSrc: "maxair",
+          inUse: "~6 months, set by the cartridges", inUseSrc: "cdc",
         },
       ];
 
@@ -594,8 +1173,13 @@
         k.cost = k.parts.reduce((a, p) => a + (p.cost || 0), 0);
       });
 
-      const BUDGET = 10000000; // placeholder, not a sourced figure
-      const STEP = 100000;
+      // Both are the reader's to set. The step follows the budget rather than being
+      // fixed, so the bar is always a hundred steps wide and a small budget does not
+      // collapse to one or two draggable positions.
+      let BUDGET = 10000000; // placeholder, not a sourced figure
+      let WORKFORCE = 68000; // Norway's on-site workforce, derived in the research notes
+      const UNITS = 100;
+      let STEP = BUDGET / UNITS;
 
       // Starting points, as weights per kind rather than amounts, so they survive a
       // change of budget. They split on the one axis the stockpiling argument turns
@@ -663,7 +1247,18 @@
           ? "$" + (v / 1e6).toFixed(v % 1e6 === 0 ? 0 : 1) + "m"
           : v >= 1000
             ? "$" + Math.round(v / 1000) + "k"
-            : "$" + v;
+            : "$" + (v % 1 === 0 ? v : v.toFixed(2));
+
+      // A step is 1% of the budget, so a share can land on a fraction of a cent once
+      // floating point is involved. Round to the cent and give the residue to the
+      // largest share, so the parts still total the budget exactly.
+      // (The real fix is to snap to whole kits -- see TODO/respirator-stockpile.md.)
+      const settle = (arr) => {
+        const out = arr.map((v) => Math.round(v * 100) / 100);
+        const drift = Math.round((BUDGET - out.reduce((a, b) => a + b, 0)) * 100) / 100;
+        if (drift) out[out.indexOf(Math.max(...out))] += drift;
+        return out;
+      };
       const price = (v) =>
         v >= 10 ? "$" + v.toLocaleString("en-US") : "$" + v.toFixed(2);
 
@@ -685,14 +1280,14 @@
       // Weights to amounts, by largest remainder, so the parts still total the budget
       // exactly and every amount lands on a step.
       function fromWeights(w) {
-        const units = BUDGET / STEP;
+        const units = UNITS;
         const tot = w.reduce((a, b) => a + b, 0);
         const raw = w.map((x) => (x / tot) * units);
         const out = raw.map(Math.floor);
         const order = raw.map((_, i) => i).sort((a, b) => raw[b] % 1 - raw[a] % 1);
         let left = units - out.reduce((a, b) => a + b, 0);
         for (let i = 0; left > 0; i++, left--) out[order[i]]++;
-        return out.map((u) => u * STEP);
+        return settle(out.map((u) => u * STEP));
       }
 
       // Move the handle between kind k and k+1 so that kinds 0..k add up to `target`.
@@ -708,7 +1303,7 @@
           d = -d;
           for (let j = k; j >= 0 && d > 0; j--) { const t = Math.min(v[j], d); v[j] -= t; v[k + 1] += t; d -= t; }
         }
-        return v;
+        return settle(v);
       }
 
       const refNo = (key) => SRC_KEYS.indexOf(key) + 1;
@@ -731,6 +1326,7 @@
           row("Protection factor", "fp", `1 part in ${k.fit.toLocaleString("en-US")}`) +
           row("Parts", k.partsSrc, k.parts.map((pt) => pt.nm).join(" + ")) +
           row("Expected lifetime in storage", k.storageSrc, k.storage) +
+          row("Expected lifetime in use", k.inUseSrc, k.inUse) +
           `</div></div>`
         );
       }
@@ -844,6 +1440,35 @@
         segs.forEach((s) => s.classList.toggle("narrow", s.clientWidth < 30));
       }
 
+      // A drag calls render() on every pointermove, and the figure rebuilds its whole
+      // SVG each time, so coalesce it to one redraw a frame.
+      const affordsBox = document.getElementById("affords");
+      let affordsQueued = false;
+      function drawAffordsSoon() {
+        if (affordsQueued) return;
+        affordsQueued = true;
+        requestAnimationFrame(() => {
+          affordsQueued = false;
+          drawAffords(affordsBox, values, WORKFORCE);
+        });
+      }
+
+      // The right-hand half reads this and nothing else, so it can be wired up without
+      // reaching into anything above.
+      function publish() {
+        document.dispatchEvent(
+          new CustomEvent("stockpilechange", {
+            detail: {
+              budget: BUDGET,
+              workforce: WORKFORCE,
+              buys: KINDS.map((k, i) => ({
+                kind: k.nm, spend: values[i], kit: k.cost, fit: k.fit, use: k.use,
+              })),
+            },
+          }),
+        );
+      }
+
       function render() {
         values.forEach((v, i) => {
           const s = segs[i], li = rows[i];
@@ -863,6 +1488,8 @@
             `${KINDS[k].nm} ${money(values[k])}, ${KINDS[k + 1].nm} ${money(values[k + 1])}`,
           );
         });
+        publish();
+        drawAffordsSoon();
         presets.forEach((b) => {
           const on = b.v.every((x, i) => x === values[i]);
           b.classList.toggle("on", on);
@@ -878,15 +1505,59 @@
         b.type = "button";
         b.textContent = pre.nm;
         b.title = pre.why;
-        b.addEventListener("click", () => set(v));
+        b.addEventListener("click", () => set(b.v));
         presetBox.appendChild(b);
+        b.w = pre.w;
         b.v = v;
         return b;
       });
 
       new ResizeObserver(fit).observe(bar);
 
-      totalEl.textContent = money(BUDGET);
+      // ---- the two typed figures ----
+      // Commas go in on commit and come out on parse, because an eight-digit budget is
+      // unreadable without them and `type="number"` cannot carry them.
+      const budgetEl = document.getElementById("budget");
+      const workforceEl = document.getElementById("workforce");
+      const group = (n) => n.toLocaleString("en-US");
+      // strip separators only -- stripping every non-digit turned "-5" into 5 instead
+      // of refusing it
+      const parse = (t) => {
+        const n = Number(String(t).replace(/[,\s$]/g, ""));
+        return Number.isFinite(n) ? Math.round(n) : NaN;
+      };
+
+      function wire(input, min, read, write) {
+        const show = () => (input.value = group(read()));
+        // commit on blur or Enter rather than per keystroke, or a half-typed figure
+        // rescales the bar on the way past
+        input.addEventListener("change", () => {
+          const v = parse(input.value);
+          if (Number.isFinite(v) && v >= min) write(v);
+          show();
+        });
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") { e.preventDefault(); input.blur(); }
+        });
+        show();
+      }
+
+      // A new budget keeps the split you had: the current amounts are re-weighted
+      // against it, so the shape of the bar survives and only the figures change.
+      wire(budgetEl, UNITS, () => BUDGET, (v) => {
+        BUDGET = v;
+        STEP = BUDGET / UNITS;
+        presets.forEach((b) => (b.v = fromWeights(b.w)));
+        handles.forEach((h) => h.setAttribute("aria-valuemax", BUDGET));
+        values = fromWeights(values);
+        render();
+      });
+
+      wire(workforceEl, 1, () => WORKFORCE, (v) => {
+        WORKFORCE = v;
+        render();
+      });
+
       set(presets[0].v);
     </script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
