@@ -254,53 +254,64 @@ start here, and the page is better for every error found in it.
 
 1. **Budget to kits.** `kits = floor(spend / kit price)`, per kind. A kit price is the sum of its
    parts (§1, §6).
-2. **Kits to worker-days.** Two different rules, and the split is where the argument lives:
+2. **What a kit is.** One durable part plus `ratio` of the consumable that wears out inside it
+   — a facepiece and ten filter pairs, a blower and ten cartridges. The ratio sets both the kit
+   price and how long it lasts, and it is editable in the page's advanced panel. Single-use kinds
+   have a ratio of one, so a kit is just the thing itself.
+3. **Kits to worker-days.** Two different rules, and the split is where the argument lives:
    - **Single-use kinds** (surgical, disposable) become a *pool* of worker-days,
      `kits × days per kit`, handed out a worker-day at a time until gone.
    - **Reusable kinds** (elastomeric, powered) are *assigned*: one kit is opened for one worker and
      held for `days per kit` consecutive days. **Only one person can wear a half-mask at a time**,
      so these cannot be shared out day by day.
-3. **Worker-days to people.** Day by day, the best-protecting kit still in stock goes to the most
+4. **Worker-days to people.** Day by day, the best-protecting kit still in stock goes to the most
    exposed workers first. Workers are ranked, so rank 0 always gets the best thing available.
 
-### The mismatch, which must be fixed before this is published
+### The ratio, and the mistake it replaced
 
-> **A reusable kit is consumed whole every time its filters expire.**
+**Fixed 17 Dec 2026.** An earlier version consumed a reusable kit whole every time its filters
+expired — re-buying the facepiece with every filter change, when the published figures say the
+facepiece outlasts its filters by years (§2). It charged for the reuse the kind exists to provide.
 
-The model re-buys the entire kit — facepiece included — every `use` period, when the published
-figures say the facepiece outlasts its filters by years (§2). The page's own left-hand panel states
-this: *facepiece, 10 years in store, years of use with cleaning* against *filter pair, 5 years in
-store, ~6 months of use*. The model does not honour it.
+| at $10m and 68,000 workers | kit | days of full cover |
+|---|---|---|
+| Old: whole kit re-bought every 130 shifts | $50 | **382** |
+| Now: one facepiece and ten filter pairs | $140 | **1,300** |
 
-**At the page's defaults ($10m, 68,000 workers), for elastomerics:**
+The fix is the ratio. A kit is one facepiece plus `ratio` filter pairs; `ratio` sets the price
+(`$40 + ratio × $10`) and the working life (`ratio × 130 shifts`). The default of 10 is five years
+of shifts against six months — **derived, not published**, and the reason it is editable rather than
+baked in.
 
-| | kits | worker-days | days of full cover |
+**Why the ratio is the softest number in the chain.** It compounds two uncertainties, and the worse
+of the two is the one nobody would guess:
+
+| | figure | state |
+|---|---|---|
+| filter, in use | ~6 months | **varied** — 30 days to a year, a 12× spread (§3) |
+| facepiece, in use | "years, with cleaning" | **absent** — no number in any source found |
+
+So the numerator of `facepiece life ÷ filter life` does not exist. At 10 pairs the kit is $140; at
+60 (a 30-day filter against a 5-year facepiece) it is $640. **Ask Sofya for the facepiece figure
+too** — it is now as load-bearing as the filter one, and §3 only asks for the filter.
+
+**More filters is not simply better.** Past about 10 at these defaults, extra filters buy depth for
+fewer people rather than more time, because the budget runs out of facepieces before it runs out of
+filters:
+
+| ratio | kit | duration | workers covered |
 |---|---|---|---|
-| As modelled — whole $50 kit every 130 days | 200,000 | 26,000,000 | **382** |
-| Refilling $10 filters on kept facepieces | 68,000 facepieces + 728,000 filter pairs | 94,640,000 | **1,391** |
+| 5 | $90 | 3.6 years | 100% |
+| 10 | $140 | 7.1 years | 100% |
+| 20 | $240 | 7.1 years | **61%** |
+| 40 | $440 | 10 years+ | **33%** |
 
-**A factor of 3.6.** And it is not a neutral error:
+The duration figure alone hides this; the protection view shows it. Any quotation of a duration
+needs the coverage beside it.
 
-- It **understates the kind the literature recommends.** Elastomerics are the "sweet spot" (§1) and
-  the reusable case rests on exactly this reuse. The model charges for the reuse it is meant to
-  demonstrate.
-- It **flips the headline comparison.** On the current model, all-elastomeric runs dry on day 390
-  while all-single-use is still going at two years — the opposite of §4's 8× annual cost finding.
-- For **powered respirators** the arithmetic differs but the error is worse per unit: a $1,245 unit
-  is re-bought when $45 of cartridges would do, a 27× overcharge on the repeat. The binding
-  constraint there is the blower itself — blowers for 68,000 workers would cost $81.6m, far past
-  any plausible budget — so the kind is capped at ~8,032 workers regardless, and the error only
-  shortens how long those 8,032 stay covered.
-- Single-use kinds are **not** affected: they really are consumed, so `kits × days per kit` is right
-  for them.
-
-**What a fix looks like:** buy durable parts up to the workforce, then spend the remainder on the
-consumable part, and expire only the consumable. `parts` already carries the split
-(`facepiece $40 / filter pair $10`, `blower $1,200 / cartridges $45`), so the data is in place.
-
-**Until it is fixed, every duration on the right-hand half is a lower bound for the two reusable
-kinds and correct for the two single-use kinds.** That asymmetry should be stated plainly wherever
-the figures are quoted, not averaged over.
+**Powered respirators behave differently and the ratio barely matters.** Blowers for 68,000 workers
+would cost $81.6m, far past any plausible budget, so the kind is capped by blowers at roughly 6,000
+workers whatever the cartridge count.
 
 ### Other assumptions worth scrutinising
 
@@ -326,8 +337,8 @@ the figures are quoted, not averaged over.
    whole argument rests on.
 5. **Is Norway's target a bridge or a total?** Decides whether the page's model matches theirs.
 6. **PAPR battery cost.** Not sourced; currently folded into the blower unit.
-7. **The reusable-kit mismatch in §8.** Not a question so much as a known defect with a known fix.
-   Blocking: the right-hand figure understates both reusable kinds until it is dealt with.
+7. ~~**The reusable-kit mismatch in §8.**~~ Fixed 17 Dec 2026 by the kit ratio. What remains is
+   that the ratio's default rests on an unpublished facepiece working life — see §8.
 8. **Worker-days against calendar days.** §8 — the model counts shifts, the axis draws months.
 
 ---

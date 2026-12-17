@@ -1400,38 +1400,83 @@
       // because the right-hand half will need it, not drawn yet.
       const KINDS = [
         {
-          nm: "Surgical mask", col: "var(--surg)", ico: "surgical", fit: 5, use: 1,
-          parts: [{ nm: "mask", cost: 0.08 }], unit: "one mask",
+          nm: "Surgical mask", col: "var(--surg)", ico: "surgical", fit: 5,
+          parts: [{ nm: "mask", cost: 0.08, consumable: true, life: 1 }],
+          ratio: 1, unit: "one mask",
           storage: "5 years", storageSrc: "niosh",
           inUse: "1 shift per mask",
         },
         {
-          nm: "Disposable respirator", col: "var(--r)", ico: "ffp", fit: 50, use: 2,
-          parts: [{ nm: "respirator", cost: 0.75 }], unit: "one respirator",
+          nm: "Disposable respirator", col: "var(--r)", ico: "ffp", fit: 50,
+          parts: [{ nm: "respirator", cost: 0.75, consumable: true, life: 2 }],
+          ratio: 1, unit: "one respirator",
           storage: "5 years labelled, 15 years tested", storageSrc: "niosh",
           inUse: "1\u20132 shifts per respirator", inUseSrc: "fp",
         },
         {
-          nm: "Elastomeric half-mask", col: "var(--resp)", ico: "elastomeric", fit: 300, use: 130,
-          parts: [{ nm: "facepiece", cost: 40 }, { nm: "filter pair", cost: 10 }],
-          partsSrc: "cdc", unit: "one half-mask with filters",
+          nm: "Elastomeric half-mask", col: "var(--resp)", ico: "elastomeric", fit: 300,
+          parts: [
+            { nm: "facepiece", cost: 40 },
+            { nm: "filter pair", cost: 10, consumable: true, life: 130 },
+          ],
+          ratio: 10, partsSrc: "cdc",
           storage: "5 years, set by the filters", storageSrc: "cdc",
-          inUse: "~6 months, set by the filters", inUseSrc: "cdc", inUseNote: "filters",
+          inUseSrc: "cdc", inUseNote: "filters",
         },
         {
-          nm: "Powered respirator", col: "var(--nr)", ico: "papr", fit: 10000, use: 130,
-          parts: [{ nm: "blower", cost: 1200 }, { nm: "cartridges", cost: 45 }, { nm: "battery", cost: null }],
-          partsSrc: "maxair", partsNote: "battery", unit: "one blower with filters",
+          nm: "Powered respirator", col: "var(--nr)", ico: "papr", fit: 10000,
+          parts: [
+            { nm: "blower", cost: 1200 },
+            { nm: "cartridge", cost: 45, consumable: true, life: 130 },
+            { nm: "battery", cost: null },
+          ],
+          ratio: 10, partsSrc: "maxair", partsNote: "battery",
           storage: "about 4 years, set by the battery", storageSrc: "maxair",
           storageNote: "blower",
-          inUse: "~6 months, set by the cartridges", inUseSrc: "cdc", inUseNote: "filters",
+          inUseSrc: "cdc", inUseNote: "filters",
         },
       ];
 
-      // one source of truth for the price: a kit is what its parts cost
-      KINDS.forEach((k) => {
-        k.cost = k.parts.reduce((a, p) => a + (p.cost || 0), 0);
-      });
+      // A kit is one durable part plus `ratio` of the consumable that wears out in it.
+      // That ratio is the whole elastomeric argument: a facepiece outlasts its filters
+      // by years, so re-buying the facepiece with every filter change charges for the
+      // reuse the kind exists to provide. Ten pairs to a facepiece is five years of
+      // shifts against six months -- a default, and changeable, because the facepiece's
+      // working life is not published and the filter's spans 30 days to a year.
+      const consumableOf = (k) => k.parts.find((pt) => pt.consumable);
+      function recompute(k) {
+        k.cost = k.parts.reduce(
+          (a, pt) => a + (pt.cost || 0) * (pt.consumable ? k.ratio : 1),
+          0,
+        );
+        k.use = consumableOf(k).life * k.ratio;
+      }
+      KINDS.forEach(recompute);
+
+      const plural = (n, w) => `${n.toLocaleString("en-US")} ${w}${n === 1 ? "" : "s"}`;
+      // what one kit is, for the row's own line
+      const unitText = (k) =>
+        k.parts.length > 1
+          ? `one ${k.parts[0].nm} with ${plural(k.ratio, consumableOf(k).nm)}`
+          : k.unit;
+      // what it is made of, for the panel
+      const partsText = (k) =>
+        k.parts
+          .map((pt) => (pt.consumable && k.parts.length > 1 ? plural(k.ratio, pt.nm) : pt.nm))
+          .join(" + ");
+      // Working time, not calendar time: `life` counts shifts, so 130 shifts is about
+      // six months of them. Calendar time is longer, by whatever the shift pattern is.
+      const SHIFTS_PER_MONTH = 260 / 12;
+      const workDur = (d) => {
+        const mo = d / SHIFTS_PER_MONTH;
+        if (mo < 1.4) return plural(Math.round(d), "shift");
+        if (mo < 23) return `about ${Math.round(mo)} months of use`;
+        return `about ${+(mo / 12).toFixed(1)} years of use`;
+      };
+      const inUseText = (k) =>
+        k.parts.length > 1
+          ? `${workDur(k.use)}, on ${plural(k.ratio, consumableOf(k).nm)}`
+          : k.inUse;
 
       // Both are the reader's to set. The step follows the budget rather than being
       // fixed, so the bar is always a hundred steps wide and a small budget does not
@@ -1589,9 +1634,9 @@
         return (
           `<div class="panel"><div class="kv">` +
           row("Protection factor", "fp", `1 part in ${k.fit.toLocaleString("en-US")}`) +
-          row("Parts", k.partsSrc, k.parts.map((pt) => pt.nm).join(" + "), k.partsNote) +
+          row("Parts", k.partsSrc, partsText(k), k.partsNote) +
           row("Expected lifetime in storage", k.storageSrc, k.storage, k.storageNote) +
-          row("Expected lifetime in use", k.inUseSrc, k.inUse, k.inUseNote) +
+          row("Expected lifetime in use", k.inUseSrc, inUseText(k), k.inUseNote) +
           `</div></div>`
         );
       }
@@ -1634,7 +1679,7 @@
           `<details name="kind"><summary>` +
           `<div class="ico"></div>` +
           `<div><span class="nm">${k.nm}</span>` +
-          `<span class="sub">${price(k.cost)} for ${k.unit} &middot; ` +
+          `<span class="sub">${price(k.cost)} for ${unitText(k)} &middot; ` +
           `1 part in ${k.fit.toLocaleString("en-US")} gets through</span></div>` +
           `<div class="amt"><b></b><span></span></div>` +
           `</summary>${panelHtml(k)}</details>`;
@@ -1841,7 +1886,12 @@
       // factors matter most: regulation assigns an elastomeric half-mask a factor of 10
       // where this page uses 300, and that argument is better had with a number box
       // than with a footnote.
-      const DEFAULTS = KINDS.map((k) => ({ fit: k.fit, costs: k.parts.map((pt) => pt.cost) }));
+      const DEFAULTS = KINDS.map((k) => ({
+        fit: k.fit,
+        ratio: k.ratio,
+        life: consumableOf(k).life,
+        costs: k.parts.map((pt) => pt.cost),
+      }));
 
       const adv = document.createElement("div");
       adv.className = "adv";
@@ -1865,20 +1915,29 @@
                     `<input id="adv-cost-${i}-${j}" type="text" inputmode="decimal" autocomplete="off" /></div>`,
               )
               .join("") +
+            (k.parts.length > 1
+              ? `<div class="advrow"><label for="adv-ratio-${i}">` +
+                `${consumableOf(k).nm}s per ${k.parts[0].nm}</label><span class="pre"></span>` +
+                `<input id="adv-ratio-${i}" type="text" inputmode="numeric" autocomplete="off" /></div>`
+              : "") +
+            `<div class="advrow"><label for="adv-life-${i}">` +
+            `shifts per ${consumableOf(k).nm}</label><span class="pre"></span>` +
+            `<input id="adv-life-${i}" type="text" inputmode="numeric" autocomplete="off" /></div>` +
             `</div>`,
         ).join("") +
-        `<p class="advfoot">A kit price is the sum of its parts, so changing one changes` +
-        ` what the budget buys. The battery is not priced \u2014 see note b.</p>`;
+        `<p class="advfoot">A kit is one ${KINDS[2].parts[0].nm} and the filters it gets` +
+        ` through, so the ratio sets both what a kit costs and how long it lasts. Shifts` +
+        ` are working days, not calendar days. The battery is not priced \u2014 see note b.</p>`;
       document.body.appendChild(adv);
 
       // A changed price or factor rewrites the rows it appears in, but leaves the
       // <details> alone, so an open panel stays open while you edit.
       function refreshKinds() {
         KINDS.forEach((k, i) => {
-          k.cost = k.parts.reduce((a, pt) => a + (pt.cost || 0), 0);
+          recompute(k);
           const li = rows[i];
           li.querySelector(".sub").innerHTML =
-            `${price(k.cost)} for ${k.unit} &middot; ` +
+            `${price(k.cost)} for ${unitText(k)} &middot; ` +
             `1 part in ${k.fit.toLocaleString("en-US")} gets through`;
           li.querySelector(".panel").outerHTML = panelHtml(k);
         });
@@ -1903,11 +1962,25 @@
             }),
           );
         });
+        const ratioEl = adv.querySelector(`#adv-ratio-${i}`);
+        if (ratioEl) {
+          advShow.push(
+            wire(ratioEl, 1, () => k.ratio, (v) => { k.ratio = v; refreshKinds(); }),
+          );
+        }
+        advShow.push(
+          wire(adv.querySelector(`#adv-life-${i}`), 1, () => consumableOf(k).life, (v) => {
+            consumableOf(k).life = v;
+            refreshKinds();
+          }),
+        );
       });
 
       adv.querySelector(".advreset").addEventListener("click", () => {
         KINDS.forEach((k, i) => {
           k.fit = DEFAULTS[i].fit;
+          k.ratio = DEFAULTS[i].ratio;
+          consumableOf(k).life = DEFAULTS[i].life;
           k.parts.forEach((pt, j) => (pt.cost = DEFAULTS[i].costs[j]));
         });
         refreshKinds();
