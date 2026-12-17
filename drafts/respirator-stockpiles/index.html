@@ -500,10 +500,43 @@
           transition: none;
         }
       }
+      /* the scales now sit under the figure; the toggle keeps the row above it */
+      .af-scales {
+        margin: 0.5rem 0 0;
+        font: 600 0.7rem var(--serif);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
       .af-foot {
-        margin: 0.6rem 0 0;
+        margin: 0.25rem 0 0;
         color: var(--muted);
         font-size: 0.78rem;
+      }
+      /* the protection view's cursor: one rule and one dot a column, CSS-shown */
+      .af-cur {
+        opacity: 0;
+      }
+      .af-col:hover .af-cur {
+        opacity: 1;
+      }
+      .af-when {
+        margin-bottom: 0.3rem;
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+      .af-row {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        font-variant-numeric: tabular-nums;
+      }
+      .af-row i {
+        width: 16px;
+        flex: none;
+      }
+      .af-row span {
+        font-weight: 600;
       }
       /* the pop-up for one group */
       .af-tip {
@@ -800,7 +833,7 @@
           const bin = Math.max(MONTH, Math.max(1, runOut) / 26);
           const cols = Math.max(1, Math.ceil(Math.max(1, runOut) / bin));
           const H = cols * bin;
-          return { N, H, bin, cols, runOut, still, prot, cohorts: cohorts(days, N, H) };
+          return { N, H, bin, cols, runOut, still, prot, days, cohorts: cohorts(days, N, H) };
         }
 
         // What the worker at rank r wears on a day: ranks fill the best kinds first.
@@ -909,14 +942,53 @@
           );
         }
 
+        // The protection view's own readout: the grid answers "who wears what", so this
+        // answers "how protected, when, and how many are left out".
+        function colTip(m, b) {
+          const d0 = Math.round(b * m.bin);
+          const d1 = Math.min(Math.ceil(m.H), Math.round((b + 1) * m.bin));
+          let v = 0;
+          for (let d = d0; d < d1; d++) v += m.prot[d] || 0;
+          v /= Math.max(1, d1 - d0);
+
+          // the middle day stands for the column, which is a month at most
+          const c = m.days[Math.min(m.days.length - 1, Math.floor((d0 + d1) / 2))] || [];
+          const held = ORDER.reduce((a, i) => a + (c[i] || 0), 0);
+          const rows = ORDER.filter((i) => (c[i] || 0) > 0)
+            .map(
+              (i) =>
+                `<div class="af-row">${iconHtml(i, K[i].col, 16)}` +
+                `<span>${compact(c[i])}</span> on ${K[i].nm.toLowerCase()}s</div>`,
+            )
+            .join("");
+          const bare =
+            m.N - held > 0
+              ? `<div class="af-row"><i></i><span>${compact(m.N - held)}</span> with nothing</div>`
+              : "";
+          return (
+            `<b>${v >= 0.995 && v < 1 ? (v * 100).toFixed(1) : Math.round(v * 100)}% protected</b>` +
+            `<div class="af-when">${b === 0 ? `first ${dur(d1)}` : `after ${dur(d0)}`}</div>` +
+            rows +
+            bare
+          );
+        }
+
         // ---------- the figure ----------
-        // A label is about 34px wide, so the step has to clear that at the current
-        // scale -- going by month count alone overlapped them on a short horizon.
+        // A step has to clear the widest label it will actually print. Going by month
+        // count overlapped them on a short horizon; a flat 34px still overlapped
+        // "18 mo", which needs about 41px at 11px tabular serif.
+        const tickLabel = (mo) => (mo === 0 ? "0" : mo % 12 === 0 ? `${mo / 12} yr` : `${mo} mo`);
         function monthTicks(H, sc) {
-          const step = [1, 2, 3, 6, 12, 24, 60].find((mo) => mo * MONTH * sc >= 34) || 60;
+          const needed = (step) => {
+            let chars = 0;
+            for (let mo = step; mo * MONTH <= H + 1; mo += step)
+              chars = Math.max(chars, tickLabel(mo).length);
+            return chars * 6.2 + 12; // ~6.2px a glyph, plus a gap between neighbours
+          };
+          const step = [1, 2, 3, 6, 12, 24, 60].find((mo) => mo * MONTH * sc >= needed(mo)) || 60;
           const out = [];
           for (let mo = 0; mo * MONTH <= H + 1; mo += step)
-            out.push({ d: mo * MONTH, t: mo === 0 ? "0" : mo % 12 === 0 ? `${mo / 12} yr` : `${mo} mo` });
+            out.push({ d: mo * MONTH, t: tickLabel(mo) });
           return out;
         }
 
@@ -1015,12 +1087,23 @@
             s +=
               `<path d="M${top.map((q) => f(q[0]) + " " + f(py(q[1]))).join(" L")}" ` +
               `style="fill:none;stroke:var(--ink)" stroke-width="1.5" stroke-linejoin="round"/>`;
+            // Hit targets last, so they sit over the curve. Each carries its own rule
+            // and dot, shown by CSS on hover -- no pointer-to-coordinate arithmetic.
+            vs.forEach((q, b) => {
+              const mx = (q.x0 + q.x1) / 2;
+              s +=
+                `<g class="af-col" data-b="${b}">` +
+                `<rect x="${f(q.x0)}" y="${f(y)}" width="${f(q.x1 - q.x0)}" height="${PH}" style="fill:transparent"/>` +
+                `<path class="af-cur" d="M${f(mx)} ${f(y)} V${f(py(0))}" style="fill:none;stroke:var(--muted)" stroke-width="1"/>` +
+                `<circle class="af-cur" cx="${f(mx)}" cy="${f(py(q.v))}" r="3" style="fill:var(--ink)"/>` +
+                `</g>`;
+            });
             y += PH;
           }
 
           // ---- the time axis, with the reference carrying on past the data ----
           s += `<path d="M${L} ${f(y + 2)} H${f(L + plotW)}" style="fill:none;stroke:var(--muted)" stroke-width="1"/>`;
-          if (plotW < PW - 1) {
+          if (plotW < PW - 56) {
             s +=
               `<path d="M${f(L + plotW)} ${f(y + 2)} H${f(L + PW)}" style="fill:none;stroke:var(--rule)" stroke-width="1"/>` +
               `<line x1="${f(L + PW)}" x2="${f(L + PW)}" y1="${f(y - 1)}" y2="${f(y + 5)}" style="stroke:var(--rule)" stroke-width="1"/>` +
@@ -1049,14 +1132,18 @@
               ? `${unit.toLocaleString("en-US")} workers per row, ~${binTxt} per column`
               : `averaged across the workforce, ~${binTxt} per step`;
           box.innerHTML =
-            `<p class="af-cap"><span>${scales}</span>` +
-            `<span class="af-views">` +
+            `<p class="af-cap"><span class="af-views">` +
             VIEWS.map(
               (v) =>
                 `<button type="button" data-view="${v.id}"${v.id === view ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${v.nm}</button>`,
             ).join("") +
             `</span></p>` +
-            `<svg class="af-fig" viewBox="0 0 ${W} ${f(y + 22)}" role="img" aria-label="Rows of workers and the masks they wear over time, with average protection below">${s}</svg>` +
+            `<svg class="af-fig" viewBox="0 0 ${W} ${f(y + 22)}" role="img" aria-label="${
+              view === "workers"
+                ? "Rows of workers and the masks they wear over time"
+                : "Average protection across the workforce over time"
+            }">${s}</svg>` +
+            `<p class="af-scales">${scales}</p>` +
             `<p class="af-foot">${when}</p>`;
 
           box.querySelectorAll(".af-views button").forEach((b) => {
@@ -1069,6 +1156,11 @@
           });
 
           const svg = box.querySelector(".af-fig");
+
+          svg.querySelectorAll(".af-col").forEach((g) => {
+            g.addEventListener("pointermove", (e) => showTip(colTip(m, +g.dataset.b), e));
+          });
+
           const groups = [...svg.querySelectorAll(".af-group")];
           groups.forEach((g) => {
             g.addEventListener("pointermove", (e) => {
@@ -1080,6 +1172,7 @@
             groups.forEach((h) => (h.style.opacity = 1));
             hideTip();
           });
+
         }
 
         // The two views re-represent the same model: the same stock, the same days.
