@@ -60,9 +60,10 @@ Seven core tokens, defined three times over: on bare `:root` for light, under
 | `--serif` | `"Source Serif 4", Georgia, serif` | — | the only typeface |
 
 Domain tokens, added per page as needed: `--nr` antagonist/non-receptor (`#b0422e` / `#ec8a74`),
-`--resp` response (`#a85a00` / `#f0a54f`), `--lipid` (`#c9d2dd` / `#34404e`), `--cyto` (`#eaeef3` /
-`#19212a`), `--wall`. Body type is `1.0625rem/1.65 var(--serif)`; `h1` is `2.1rem/1.15` at weight
-600; section headings are `0.8rem` uppercase, weight 600, `letter-spacing: 0.08em`, in `--muted`.
+`--resp` response (`#a85a00` / `#f0a54f`), `--surg` surgical mask / lowest tier (`#4f7a4a` /
+`#8fbf86`), `--lipid` (`#c9d2dd` / `#34404e`), `--cyto` (`#eaeef3` / `#19212a`), `--wall`. Body
+type is `1.0625rem/1.65 var(--serif)`; `h1` is `2.1rem/1.15` at weight 600; section headings are
+`0.8rem` uppercase, weight 600, `letter-spacing: 0.08em`, in `--muted`.
 
 **Known deviations** — fix on contact, don't propagate: `maths/permutations-combinations/` inlines
 the font stack instead of using `--serif`, and `tools/sheets-formula/` uses a different vocabulary
