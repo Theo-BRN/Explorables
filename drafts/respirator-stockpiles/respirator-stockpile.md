@@ -38,5 +38,6 @@
 
 - [-] (Rejected idea now) Old thought for a summary graph: plot of 2 outputs traced out as the user explores different mask distribution combinations.
 
+- [ ] Update wording style in notes
 
 # Other's Notes
