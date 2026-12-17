@@ -103,6 +103,12 @@
       }
 
       /* ---- a figure the reader sets ---- */
+      /* the two figures the reader sets before anything else, side by side */
+      .starts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 2.5rem;
+      }
       .fields {
         display: grid;
         gap: 0.1rem;
@@ -647,6 +653,22 @@
           transition: none;
         }
       }
+      /* the result, said plainly, before the figure that shows its shape */
+      .af-head {
+        margin: 0 0 0.9rem;
+        font-size: 1.45rem;
+        font-weight: 600;
+        line-height: 1.25;
+        font-variant-numeric: tabular-nums;
+      }
+      /* what the money turns into, under the bar that spent it */
+      .buys {
+        margin: 0.7rem 0 0;
+        color: var(--muted);
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+      }
+
       /* the scales now sit under the figure; the toggle keeps the row above it */
       .af-scales {
         margin: 0.5rem 0 0;
@@ -804,16 +826,26 @@
       <h1>Respirator Stockpiles</h1>
       <div class="grid">
         <div class="left">
-          <div class="fields">
-            <label for="budget">Budget</label>
-            <div class="num">
-              <span class="pre" aria-hidden="true">$</span>
-              <input id="budget" type="text" inputmode="numeric" autocomplete="off"
-                     aria-label="Budget in dollars" />
+          <div class="starts">
+            <div class="fields">
+              <label for="budget">Budget</label>
+              <div class="num">
+                <span class="pre" aria-hidden="true">$</span>
+                <input id="budget" type="text" inputmode="numeric" autocomplete="off"
+                       aria-label="Budget in dollars" />
+              </div>
+            </div>
+            <div class="fields">
+              <label for="workforce">Workforce</label>
+              <div class="num">
+                <input id="workforce" type="text" inputmode="numeric" autocomplete="off"
+                       aria-label="Number of workers to protect" />
+              </div>
             </div>
           </div>
           <div class="alloc" id="alloc">
             <div class="track"><div class="bar"></div></div>
+            <p class="buys" id="buys"></p>
             <ul class="kinds"></ul>
             <div class="foot">
               <div class="presets"></div>
@@ -828,13 +860,6 @@
           </div>
         </div>
         <div class="right">
-          <div class="fields">
-            <label for="workforce">Workforce</label>
-            <div class="num">
-              <input id="workforce" type="text" inputmode="numeric" autocomplete="off"
-                     aria-label="Number of workers to protect" />
-            </div>
-          </div>
           <div id="affords"></div>
         </div>
       </div>
@@ -885,9 +910,14 @@
         // reference: the plot is only as wide as the time it bought, and a faint rule
         // carries on to where two years would be. So the axis stretches and shrinks
         // visibly instead of silently rescaling to fill the figure every time.
-        const MAXD = 3650; // ten years: far enough that almost nothing is truncated
-        const REF = 730; // the span the full plot width stands for
-        const MONTH = 30.44;
+        // Every day the model steps through is a SHIFT, not a calendar day: `use` counts
+        // worker-days. These constants used to be calendar-flavoured, so "2 yr" on the
+        // axis was really 2.8 working years and the ten-year cap was fourteen.
+        const SHIFTS_PER_MONTH = 260 / 12;
+        const SHIFTS_PER_YEAR = 260;
+        const MAXD = 10 * SHIFTS_PER_YEAR; // ten working years
+        const REF = 2 * SHIFTS_PER_YEAR; // the span the full plot width stands for
+        const MONTH = SHIFTS_PER_MONTH;
 
         // The largest round unit that keeps the workforce inside ~20 rows, at any size:
         // a fixed ladder stopped at 500,000 and gave 68m workers 136 rows.
@@ -920,10 +950,11 @@
           return v.toLocaleString("en-US");
         };
         const dur = (d) => {
-          if (d < 45) return d + (d === 1 ? " day" : " days");
-          const mo = Math.round(d / MONTH);
+          d = Math.round(d);
+          if (d < 33) return d + (d === 1 ? " shift" : " shifts");
+          const mo = Math.round(d / SHIFTS_PER_MONTH);
           if (mo < 23) return mo + " months";
-          return (d / 365).toFixed(1).replace(/\.0$/, "") + " years";
+          return (d / SHIFTS_PER_YEAR).toFixed(1).replace(/\.0$/, "") + " years";
         };
         const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -987,7 +1018,9 @@
           const bin = Math.max(MONTH, Math.max(1, runOut) / 26);
           const cols = Math.max(1, Math.ceil(Math.max(1, runOut) / bin));
           const H = cols * bin;
-          return { N, H, bin, cols, runOut, still, prot, days, cohorts: cohorts(days, N, H) };
+          // day 0 is the peak: stock is never fuller, so this is the best case
+          const cover = days.length ? days[0].reduce((a, b) => a + b, 0) / N : 0;
+          return { N, H, bin, cols, runOut, still, prot, days, cover, cohorts: cohorts(days, N, H) };
         }
 
         // What the worker at rank r wears on a day: ranks fill the best kinds first.
@@ -1278,14 +1311,28 @@
             : bin <= 20 ? "2 weeks"
             : bin < 350 ? plural(Math.max(1, Math.round(bin / MONTH)), "month")
             : plural(+(bin / 365).toFixed(1), "year");
-          const when = m.runOut
-            ? `This stockpile would last ${m.still ? "more than " : ""}${dur(m.runOut)} of use.`
-            : "";
+          // The duration alone misleads: past a certain kit ratio it stops rising and
+          // coverage falls instead, so the two figures only mean anything together.
+          const lasts = m.runOut
+            ? `${m.still ? "more than " : ""}${dur(m.runOut)} of use`
+            : "nothing in stock";
+          // Average protection over the life of the stockpile, not over the padded
+          // horizon. It subsumes what the old "workers covered" line was reaching for:
+          // five years for a tenth of the workforce reads as 9%, not as five years.
+          const span = Math.max(1, Math.min(m.runOut || 1, m.prot.length));
+          let mean = 0;
+          for (let d = 0; d < span; d++) mean += m.prot[d] || 0;
+          mean /= span;
+          const meanTxt =
+            mean >= 0.995 && mean < 1 ? (mean * 100).toFixed(1) : Math.round(mean * 100);
+          // "of use" carries the unit: these are working months, and calendar time is
+          // longer by whatever the shift pattern is.
           const scales =
             view === "workers"
-              ? `${unit.toLocaleString("en-US")} workers per row, ~${binTxt} per column`
-              : `averaged across the workforce, ~${binTxt} per step`;
+              ? `${unit.toLocaleString("en-US")} workers per row, ~${binTxt} of use per column`
+              : `averaged across the workforce, ~${binTxt} of use per step`;
           box.innerHTML =
+            `<p class="af-head">${lasts}, ${meanTxt}% average protection</p>` +
             `<p class="af-cap"><span class="af-views">` +
             VIEWS.map(
               (v) =>
@@ -1297,8 +1344,7 @@
                 ? "Rows of workers and the masks they wear over time"
                 : "Average protection across the workforce over time"
             }">${s}</svg>` +
-            `<p class="af-scales">${scales}</p>` +
-            `<p class="af-foot">${when}</p>`;
+            `<p class="af-scales">${scales}</p>`;
 
           box.querySelectorAll(".af-views button").forEach((b) => {
             b.addEventListener("click", () => {
@@ -1757,6 +1803,39 @@
         segs.forEach((s) => s.classList.toggle("narrow", s.clientWidth < 30));
       }
 
+      // Exact counts, not rounded ones: the point is to see precisely what the money
+      // turns into. A multi-part kind is counted in kits, since its price is a facepiece
+      // and the filters it gets through, not a bare mask.
+      const buysEl = document.getElementById("buys");
+      function buysText() {
+        // count, not spend: $125 against a $140 kit buys nothing, and saying
+        // "0 kits" is noise where the leftover money is the real finding
+        const counts = KINDS.map((k, i) => (k.cost > 0 ? Math.floor(values[i] / k.cost) : 0));
+        const spent = counts.reduce((a, n, i) => a + n * KINDS[i].cost, 0);
+        const over = Math.round((BUDGET - spent) * 100) / 100;
+        const bits = counts
+          .map((n, i) =>
+            n > 0
+              ? `${n.toLocaleString("en-US")} ` +
+                `${KINDS[i].nm.toLowerCase()}${KINDS[i].parts.length > 1 ? " kits" : "s"}`
+              : null,
+          )
+          .filter(Boolean);
+        const list = bits.length
+          ? bits.length > 1
+            ? bits.slice(0, -1).join(", ") + " and " + bits[bits.length - 1]
+            : bits[0]
+          : "nothing at these prices";
+        // the remainder is the price of snapping to money rather than to kit
+        // stated exactly, not rounded to an order: the remainder is the point
+        const tail =
+          over >= 0.01
+            ? ` $${over.toLocaleString("en-US", { minimumFractionDigits: over % 1 ? 2 : 0 })}` +
+              ` buys no whole kit.`
+            : "";
+        return `$${group(BUDGET)} buys ${list}.${tail}`;
+      }
+
       // A drag calls render() on every pointermove, and the figure rebuilds its whole
       // SVG each time, so coalesce it to one redraw a frame.
       const affordsBox = document.getElementById("affords");
@@ -1807,6 +1886,7 @@
         });
         publish();
         drawAffordsSoon();
+        buysEl.textContent = buysText();
         presets.forEach((b) => {
           const on = b.v.every((x, i) => x === values[i]);
           b.classList.toggle("on", on);
