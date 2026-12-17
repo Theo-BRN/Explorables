@@ -147,6 +147,134 @@
         outline-offset: 3px;
       }
 
+      /* A real gear: teeth joined by a ring. The first attempt was a hub with eight
+         radial rays, which is exactly how assets/theme.js draws the light-mode sun. */
+      .cog {
+        display: inline-flex;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .cog svg {
+        width: 1.05rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+      }
+      .cog:hover {
+        color: var(--ink);
+      }
+      .cog:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+      }
+
+      /* ---- the advanced panel ---- */
+      /* Deliberately not a modal: the figures behind keep their meaning, and the panel
+         echoes a changed price back as the kit total, so nothing has to be hidden. */
+      .adv {
+        position: fixed;
+        inset: 50% auto auto 50%;
+        translate: -50% -50%;
+        width: min(30rem, calc(100vw - 2.5rem));
+        max-height: min(40rem, calc(100vh - 3rem));
+        overflow: auto;
+        margin: 0;
+        padding: 1.1rem 1.25rem 1.25rem;
+        background: var(--paper);
+        color: var(--ink);
+        border: 1px solid var(--rule);
+        border-radius: 0;
+        font: 1.0625rem/1.65 var(--serif);
+      }
+      .adv::backdrop {
+        background: rgb(0 0 0 / 0.08);
+      }
+      .advhead {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--rule);
+        font: 600 0.7rem var(--serif);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .advreset {
+        font: inherit;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        border-bottom: 1px solid var(--rule);
+      }
+      .advreset:hover {
+        color: var(--ink);
+      }
+      .advreset:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 3px;
+      }
+      .advnm {
+        margin: 1.15rem 0 0.35rem;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--k);
+      }
+      /* No rules between rows: the only hairline in a row should be the one under the
+         number, which is what says the number can be changed. */
+      .advrow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto 6ch;
+        align-items: baseline;
+        gap: 0 0.4rem;
+        padding: 0.3rem 0;
+        font-size: 0.875rem;
+      }
+      .advrow label {
+        color: var(--muted);
+      }
+      .advrow .pre {
+        color: var(--muted);
+        font-size: 0.8125rem;
+      }
+      .advrow input {
+        font: inherit;
+        font-family: var(--serif);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        color: var(--ink);
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--rule);
+        border-radius: 0;
+        padding: 0 0 0.1rem;
+        width: 100%;
+      }
+      .advrow input:hover {
+        border-bottom-color: var(--muted);
+      }
+      .advrow input:focus {
+        border-bottom-color: var(--r);
+      }
+      .advrow input:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 2px;
+      }
+      .advfoot {
+        margin: 1rem 0 0;
+        color: var(--muted);
+        font-size: 0.8125rem;
+      }
+
       /* ---- the allocation bar ---- */
       /* Every kind keeps a fixed stub of width, so a kind at zero is still a visible
          tab and two handles can never sit on top of each other. */
@@ -317,8 +445,27 @@
         cursor: pointer;
         font-variant-numeric: tabular-nums;
       }
-      .ref:hover {
+      .ref:hover,
+      .note:hover {
         color: var(--ink);
+      }
+      /* a note is a letter in --muted; a source is a numeral in --r. Two signals, so
+         neither reads as the other at this size. */
+      .note {
+        font: inherit;
+        font-size: 0.7em;
+        vertical-align: super;
+        line-height: 1;
+        color: var(--muted);
+        background: none;
+        border: 0;
+        padding: 0 0.15em;
+        cursor: pointer;
+        font-style: italic;
+      }
+      .note:focus-visible {
+        outline: 2px solid var(--r);
+        outline-offset: 1px;
       }
       .ref:focus-visible {
         outline: 2px solid var(--r);
@@ -670,6 +817,13 @@
             <ul class="kinds"></ul>
             <div class="foot">
               <div class="presets"></div>
+              <button type="button" class="cog" popovertarget="advanced"
+                      aria-label="Advanced settings for this page">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M9.53 5.88 L9.54 2.82 L14.46 2.82 L14.47 5.88 A6.6 6.6 0 0 1 16.06 6.8 L18.72 5.28 L21.18 9.54 L18.54 11.08 A6.6 6.6 0 0 1 18.54 12.92 L21.18 14.46 L18.72 18.72 L16.06 17.2 A6.6 6.6 0 0 1 14.47 18.12 L14.46 21.18 L9.54 21.18 L9.53 18.12 A6.6 6.6 0 0 1 7.94 17.2 L5.28 18.72 L2.82 14.46 L5.46 12.92 A6.6 6.6 0 0 1 5.46 11.08 L2.82 9.54 L5.28 5.28 L7.94 6.8 A6.6 6.6 0 0 1 9.53 5.88 Z" />
+                  <circle cx="12" cy="12" r="2.7" />
+                </svg>
+              </button>
             </div>
           </div>
         </div>
@@ -1223,6 +1377,18 @@
       };
       const SRC_KEYS = Object.keys(SOURCES);
 
+      // Qualifications on a figure, as against a source for it. Lettered and muted so a
+      // note can never be mistaken for a reference: a reader following a numeral expects
+      // a document, and finding a caveat there is a small betrayal.
+      // They exist so a value can stay one line and still carry what is wrong with it.
+      const NOTES = {
+        blower: "No shelf life is published for the blower unit itself. The four years is the battery's \u2014 the shortest-lived part that has one.",
+        battery: "The battery is not priced here. No source was found for it, so the kit price covers the blower and its cartridges only.",
+        filters: "Six months is the CDC's figure. Reported practice runs from every 30 days to annually \u2014 a twelvefold spread, and every duration on this page scales with it.",
+      };
+      const NOTE_KEYS = Object.keys(NOTES);
+      const noteLetter = (key) => String.fromCharCode(97 + NOTE_KEYS.indexOf(key));
+
       // `fit` is the protection factor: the air breathed in is `fit` times cleaner than
       // the air outside. That is what a fit test measures and the plainest way to say
       // it -- and it is held as a ratio rather than a percentage because 5 / 50 / 300 /
@@ -1250,14 +1416,15 @@
           parts: [{ nm: "facepiece", cost: 40 }, { nm: "filter pair", cost: 10 }],
           partsSrc: "cdc", unit: "one half-mask with filters",
           storage: "5 years, set by the filters", storageSrc: "cdc",
-          inUse: "~6 months, set by the filters", inUseSrc: "cdc",
+          inUse: "~6 months, set by the filters", inUseSrc: "cdc", inUseNote: "filters",
         },
         {
           nm: "Powered respirator", col: "var(--nr)", ico: "papr", fit: 10000, use: 130,
           parts: [{ nm: "blower", cost: 1200 }, { nm: "cartridges", cost: 45 }, { nm: "battery", cost: null }],
-          partsSrc: "maxair", unit: "one blower with filters",
+          partsSrc: "maxair", partsNote: "battery", unit: "one blower with filters",
           storage: "about 4 years, set by the battery", storageSrc: "maxair",
-          inUse: "~6 months, set by the cartridges", inUseSrc: "cdc",
+          storageNote: "blower",
+          inUse: "~6 months, set by the cartridges", inUseSrc: "cdc", inUseNote: "filters",
         },
       ];
 
@@ -1405,36 +1572,48 @@
           ? `<button type="button" class="ref" popovertarget="src-${key}"` +
             ` aria-label="Source ${refNo(key)}, ${SOURCES[key].nm}">${refNo(key)}</button>`
           : "";
+      const note = (key) =>
+        key
+          ? `<button type="button" class="note" popovertarget="note-${key}"` +
+            ` aria-label="Note ${noteLetter(key)}">${noteLetter(key)}</button>`
+          : "";
 
       // Three fields, in the same order and on the same three lines for every kind, so
       // opening one row never shifts what sits below the list. References hang off the
       // field name, never off a value -- a superscript after a numeral reads as an
       // exponent, so "10" with reference 2 becomes 10^2.
       function panelHtml(k) {
-        const row = (label, src, value) =>
-          `<span class="k">${label}${ref(src)}</span><span class="v">${value}</span>`;
+        const row = (label, src, value, nt) =>
+          `<span class="k">${label}${ref(src)}${note(nt)}</span><span class="v">${value}</span>`;
 
         return (
           `<div class="panel"><div class="kv">` +
           row("Protection factor", "fp", `1 part in ${k.fit.toLocaleString("en-US")}`) +
-          row("Parts", k.partsSrc, k.parts.map((pt) => pt.nm).join(" + ")) +
-          row("Expected lifetime in storage", k.storageSrc, k.storage) +
-          row("Expected lifetime in use", k.inUseSrc, k.inUse) +
+          row("Parts", k.partsSrc, k.parts.map((pt) => pt.nm).join(" + "), k.partsNote) +
+          row("Expected lifetime in storage", k.storageSrc, k.storage, k.storageNote) +
+          row("Expected lifetime in use", k.inUseSrc, k.inUse, k.inUseNote) +
           `</div></div>`
         );
       }
 
-      // one popover per source rather than per citation, so repeats share a tray
-      SRC_KEYS.forEach((key) => {
-        const o = SOURCES[key];
+      // one popover per source or note rather than per citation, so repeats share a tray
+      const tray = (id, body) => {
         const d = document.createElement("div");
         d.className = "src";
-        d.id = `src-${key}`;
+        d.id = id;
         d.setAttribute("popover", "");
-        d.innerHTML =
-          `<div><a href="${o.url}">${o.nm}</a>` +
-          `<span class="by">${refNo(key)} &middot; ${o.by}</span></div>`;
+        d.innerHTML = `<div>${body}</div>`;
         document.body.appendChild(d);
+      };
+      SRC_KEYS.forEach((key) => {
+        const o = SOURCES[key];
+        tray(
+          `src-${key}`,
+          `<a href="${o.url}">${o.nm}</a><span class="by">${refNo(key)} &middot; ${o.by}</span>`,
+        );
+      });
+      NOTE_KEYS.forEach((key) => {
+        tray(`note-${key}`, `${NOTES[key]}<span class="by">note ${noteLetter(key)}</span>`);
       });
 
       const segs = [], rows = [], handles = [];
@@ -1615,17 +1794,21 @@
       const group = (n) => n.toLocaleString("en-US");
       // strip separators only -- stripping every non-digit turned "-5" into 5 instead
       // of refusing it
-      const parse = (t) => {
+      const parse = (t, whole = true) => {
         const n = Number(String(t).replace(/[,\s$]/g, ""));
-        return Number.isFinite(n) ? Math.round(n) : NaN;
+        return Number.isFinite(n) ? (whole ? Math.round(n) : n) : NaN;
       };
+      // a price keeps its cents; everything else is a whole number of things
+      const asPrice = (v) => (v % 1 === 0 ? group(v) : v.toFixed(2));
 
-      function wire(input, min, read, write) {
-        const show = () => (input.value = group(read()));
+      function wire(input, min, read, write, opts = {}) {
+        const whole = opts.whole !== false;
+        const fmt = opts.fmt || group;
+        const show = () => (input.value = fmt(read()));
         // commit on blur or Enter rather than per keystroke, or a half-typed figure
         // rescales the bar on the way past
         input.addEventListener("change", () => {
-          const v = parse(input.value);
+          const v = parse(input.value, whole);
           if (Number.isFinite(v) && v >= min) write(v);
           show();
         });
@@ -1633,6 +1816,7 @@
           if (e.key === "Enter") { e.preventDefault(); input.blur(); }
         });
         show();
+        return show;
       }
 
       // A new budget keeps the split you had: the current amounts are re-weighted
@@ -1649,6 +1833,85 @@
       wire(workforceEl, 1, () => WORKFORCE, (v) => {
         WORKFORCE = v;
         render();
+      });
+
+      // ---- the advanced panel ----
+      // Every figure here is a default the page chose, and a reader who disagrees with
+      // one should be able to say so rather than take the page's word. The protection
+      // factors matter most: regulation assigns an elastomeric half-mask a factor of 10
+      // where this page uses 300, and that argument is better had with a number box
+      // than with a footnote.
+      const DEFAULTS = KINDS.map((k) => ({ fit: k.fit, costs: k.parts.map((pt) => pt.cost) }));
+
+      const adv = document.createElement("div");
+      adv.className = "adv";
+      adv.id = "advanced";
+      adv.setAttribute("popover", "");
+      adv.innerHTML =
+        `<div class="advhead"><span>Advanced</span>` +
+        `<button type="button" class="advreset">Reset to defaults</button></div>` +
+        KINDS.map(
+          (k, i) =>
+            `<div class="advgrp" style="--k:${k.col}"><div class="advnm">${k.nm}</div>` +
+            `<div class="advrow"><label for="adv-fit-${i}">Protection factor</label>` +
+            `<span class="pre">1 in</span>` +
+            `<input id="adv-fit-${i}" type="text" inputmode="numeric" autocomplete="off" /></div>` +
+            k.parts
+              .map((pt, j) =>
+                pt.cost == null
+                  ? ""
+                  : `<div class="advrow"><label for="adv-cost-${i}-${j}">${pt.nm}</label>` +
+                    `<span class="pre">$</span>` +
+                    `<input id="adv-cost-${i}-${j}" type="text" inputmode="decimal" autocomplete="off" /></div>`,
+              )
+              .join("") +
+            `</div>`,
+        ).join("") +
+        `<p class="advfoot">A kit price is the sum of its parts, so changing one changes` +
+        ` what the budget buys. The battery is not priced \u2014 see note b.</p>`;
+      document.body.appendChild(adv);
+
+      // A changed price or factor rewrites the rows it appears in, but leaves the
+      // <details> alone, so an open panel stays open while you edit.
+      function refreshKinds() {
+        KINDS.forEach((k, i) => {
+          k.cost = k.parts.reduce((a, pt) => a + (pt.cost || 0), 0);
+          const li = rows[i];
+          li.querySelector(".sub").innerHTML =
+            `${price(k.cost)} for ${k.unit} &middot; ` +
+            `1 part in ${k.fit.toLocaleString("en-US")} gets through`;
+          li.querySelector(".panel").outerHTML = panelHtml(k);
+        });
+        render();
+      }
+
+      const advShow = [];
+      KINDS.forEach((k, i) => {
+        advShow.push(
+          wire(adv.querySelector(`#adv-fit-${i}`), 1, () => k.fit, (v) => {
+            k.fit = v;
+            refreshKinds();
+          }),
+        );
+        k.parts.forEach((pt, j) => {
+          const el = adv.querySelector(`#adv-cost-${i}-${j}`);
+          if (!el) return;
+          advShow.push(
+            wire(el, 0.01, () => pt.cost, (v) => { pt.cost = v; refreshKinds(); }, {
+              whole: false,
+              fmt: asPrice,
+            }),
+          );
+        });
+      });
+
+      adv.querySelector(".advreset").addEventListener("click", () => {
+        KINDS.forEach((k, i) => {
+          k.fit = DEFAULTS[i].fit;
+          k.parts.forEach((pt, j) => (pt.cost = DEFAULTS[i].costs[j]));
+        });
+        refreshKinds();
+        advShow.forEach((show) => show());
       });
 
       set(presets[0].v);
